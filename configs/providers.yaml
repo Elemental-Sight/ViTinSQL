@@ -1,0 +1,35 @@
+# Provider settings. Model names, prices and rate limits change often:
+# verify against the official docs before use. null = not yet verified.
+# Prices are USD per 1M tokens.
+
+deepseek:
+  base_url: https://api.deepseek.com
+  api_key_env: DEEPSEEK_API_KEY
+  models:
+    flash: null   # TODO: confirm exact model id in DeepSeek docs
+    pro: null     # TODO: confirm exact model id in DeepSeek docs
+  pricing:
+    input_cache_hit: null
+    input_cache_miss: null
+    output: null
+  offpeak_discount: 0.5
+  # Peak windows in UTC, Monday to Friday (per DeepSeek). Configurable, not hard-coded.
+  peak_hours_utc:
+    - [1, 4]
+    - [6, 10]
+  rate_limit_rps: null
+  budget_usd: 2.00
+  stop_at_usd: 1.80
+
+groq:
+  base_url: https://api.groq.com/openai/v1
+  api_key_env: GROQ_API_KEY
+  models:
+    teacher: null  # TODO: confirm (e.g. openai/gpt-oss-120b)
+  rate_limit_rps: null
+
+llamacpp_local:
+  base_url: http://127.0.0.1:8080/v1
+  api_key_env: null
+  models:
+    local: noisql
