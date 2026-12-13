@@ -1,4 +1,4 @@
-# NoiSQL: project rules for coding agents
+# ViTinSQL: project rules for coding agents
 
 Goal: a ~2B model (default `Qwen/Qwen3.5-2B`, verify name on Hugging Face) that turns Vietnamese
 questions into SQLite SQL, via SFT, then GRPO, then DeepSeek distillation. Runs offline on a
@@ -26,7 +26,7 @@ questions into SQLite SQL, via SFT, then GRPO, then DeepSeek distillation. Runs 
 - Code must run on Windows and Linux; note anything Linux-only.
 
 ## Phases
-0. Repo scaffolding (CI green, `noisql --help`).
+0. Repo scaffolding (CI green, `vitinsql --help`).
 1. DB layer (`db/`) + grader (`eval/`); gold SQL of dev set scores EX about 100%; `docs/sql_notes.md`.
 2. Dataset from existing data: clean, splits, leakage test, stats.
 3. Baseline + SFT (QLoRA, Unsloth + TRL).

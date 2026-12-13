@@ -1,13 +1,13 @@
 # Devlog
 
 ## Phase 0: repo scaffolding
-- Cloned empty repo `Elemental-Sight/ViTinSQL`; package/CLI name is `noisql`.
+- Cloned empty repo `Elemental-Sight/ViTinSQL`; package/CLI name is `vitinsql`.
 - Added `pyproject.toml` (Python >=3.11, uv, hatchling), ruff, pytest, CI, `.env.example`,
   `.gitignore`, Apache-2.0 `LICENSE`, README skeleton, `docs/licenses.md` (unverified items
   marked TODO), `configs/providers.yaml` (prices left empty on purpose).
 - Added `.gitattributes` (`* text=auto eol=lf`) to remove LF/CRLF warnings on Windows.
 - Verified (2026-12-13): `uv run ruff check .` passes; `uv run pytest` gives 2 passed;
-  `uv run noisql --help` prints the command list.
+  `uv run vitinsql --help` prints the command list.
 - Pushed `main` and tag `v0.0.1` to `Elemental-Sight/ViTinSQL`.
 - Data sources located for Phase 1 (public, no gating): `hoadm/vispider` and `hoadm/vibird`
   (both CC BY-SA 4.0). ViSpider train has 8,659 samples: `oss` 5,195, `gpt` 2,165,
