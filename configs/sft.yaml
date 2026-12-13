@@ -6,7 +6,7 @@ output_dir: outputs/vitinsql-2b-sft
 hub_repo: null
 
 max_seq_length: 3072   # fallback: 2048
-load_in_4bit: true
+load_in_4bit: false   # Unsloth's Qwen3.5-2B recipe uses 16-bit LoRA; 2B fits a T4
 lora:
   r: 16
   alpha: 16

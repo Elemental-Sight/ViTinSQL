@@ -57,3 +57,25 @@
     Qwen tokenizer (Phase 3), so `max_seq_length` is still to be chosen.
   - `uv run ruff check .` clean; `uv run pytest`: 83 passed.
 - Status: Phase 2 done. API cost: $0. Next: Phase 3 (baseline and SFT).
+
+## Phase 3: baseline and SFT (code ready, GPU runs pending)
+- Added `train/` (`config`, `data`, `loader`), `eval/hf_predictor.py`, `configs/sft.yaml`,
+  `scripts/pack_kaggle_data.py`, `notebooks/01_baseline.ipynb` and `notebooks/02_sft.ipynb`.
+- Base model: `Qwen/Qwen3.5-2B` (Apache-2.0, multimodal checkpoint, we use text only). Training
+  follows Unsloth's Qwen3.5 recipe: 16-bit LoRA (`load_in_4bit: false`), fp16 on T4, pinned
+  `trl==0.22.2`, `transformers==5.2.0`. Decoding for eval is greedy, non-thinking.
+- `max_seq_length` 3072. Samples that are longer are dropped, not truncated. Measured with the
+  Qwen3.5 tokenizer on `train.jsonl`: 5,071 -> 4,819 kept (252 dropped) at 3072; 4,315 kept
+  (756 dropped) at 2048. All 985 dev prompts fit (longest 2,185 tokens).
+- Checked on the real chat template: the training text is exactly the inference prompt plus the
+  answer, so SFT and eval see the same prompt. Loss is masked to the SQL answer only (the part
+  after the empty `<think></think>` block); the notebook asserts this before training.
+- Data for Kaggle: `uv run python scripts/pack_kaggle_data.py` writes `dist/vitinsql-data.zip`
+  (train, dev, and the 20 dev databases; 32.7 MB). Upload it as a private Kaggle dataset.
+- Tests (2026-12-13): `uv run ruff check .` clean; `uv run pytest`: 102 passed. The notebooks are only syntax- and import-checked here
+  (`tests/test_notebooks.py`); the GPU code path is **not run yet**.
+- Unknowns until the first Kaggle run: whether `FastLanguageModel` loads Qwen3.5-2B (the loader
+  falls back to `FastVisionModel`), whether the default LoRA target modules cover the hybrid
+  linear-attention layers, and peak memory at 3072 tokens.
+- Results: none yet. Baseline and SFT numbers come from running the two notebooks on Kaggle.
+- Status: in progress. API cost: $0.

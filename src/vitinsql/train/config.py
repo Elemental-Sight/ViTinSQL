@@ -28,7 +28,7 @@ class SftConfig(BaseModel):
 
     # Samples longer than this are dropped, never truncated: a cut schema or SQL teaches nothing.
     max_seq_length: int = Field(3072, gt=0)
-    load_in_4bit: bool = True
+    load_in_4bit: bool = False
     lora: LoraConfig = LoraConfig()
 
     epochs: float = 2.0
