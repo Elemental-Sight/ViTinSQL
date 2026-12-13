@@ -26,9 +26,9 @@ Apache License 2.0 (see `LICENSE`).
 ## Model and API terms
 | Provider | Checked on | Finding |
 |---|---|---|
-| DeepSeek | 2026-12-13 (owner) | Distillation allowed. Do not use DeepSeek logo. |
-| Groq (optional) | not checked | Check before any use. |
-| Qwen (student base model) | not checked | Attribute Qwen; confirm model license on its Hugging Face page before release. |
+| DeepSeek | 2026-12-13 (owner) | Output ownership is transferred to the user. Training other models ("model distillation") is explicitly listed as a permitted use of inputs and outputs; no restriction on competing models. Only brand limits: do not use the DeepSeek name or logo to imply partnership or sponsorship. Writing "data generated with the DeepSeek API" is fine. |
+| Groq (optional) | 2026-12-13 (owner, partial) | `gpt-oss` models are Apache 2.0. Groq terms still need a full read (owner notes they only forbid using outputs to reverse-engineer Groq's service). Multiple accounts are explicitly forbidden: one account only. Free tier is slow (about 100-200 requests/day per model) and limits may be cut. |
+| Qwen3.5-2B (student) | 2026-12-13 (owner) | Apache 2.0. Exact id `Qwen/Qwen3.5-2B`; base variant `Qwen/Qwen3.5-2B-Base`. Fine-tuning and publishing derivatives allowed. |
 
 If any restriction is found later, stop and report to the project owner.
 
