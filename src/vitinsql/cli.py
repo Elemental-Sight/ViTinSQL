@@ -28,6 +28,26 @@ def version() -> None:
     typer.echo(__version__)
 
 
+data_app = typer.Typer(help="Build and inspect the training/eval datasets.", no_args_is_help=True)
+app.add_typer(data_app, name="data")
+
+
+@data_app.command("build")
+def data_build(
+    config: Annotated[Path, typer.Option(help="YAML settings file.")] = Path("configs/data.yaml"),
+    limit: Annotated[int | None, typer.Option(help="Use only the first N samples per split.")] = (
+        None
+    ),
+) -> None:
+    """Clean ViSpider, build the train and dev_in_domain splits, and print the statistics."""
+    from vitinsql.data import build_dataset, load_data_config, stats_markdown
+
+    cfg = load_data_config(config)
+    stats = build_dataset(cfg, limit=limit)
+    typer.echo(stats_markdown(stats))
+    typer.echo(f"\nWritten to {cfg.output_dir}")
+
+
 @app.command("eval")
 def eval_cmd(
     model: Annotated[

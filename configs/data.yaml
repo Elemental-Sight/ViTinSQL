@@ -1,0 +1,20 @@
+# Dataset build settings (read by `vitinsql data build`, validated by vitinsql.data.config).
+# Paths are relative to the repo root. Nothing under data/ is committed.
+
+spider_root: data/spider/spider_data     # holds database/<db_id>/<db_id>.sqlite
+vispider_dir: data/vispider              # holds vispider_train.json and vispider_dev.json
+output_dir: data/processed
+
+# Samples with these translation_method values are dropped (license decision, docs/licenses.md).
+exclude_translation_methods: [gpt]
+
+# Gold SQL that returns no rows cannot tell a right answer from a wrong one (several Spider
+# databases such as geo and scholar have empty tables), so such samples are dropped.
+drop_empty_train: true
+drop_empty_dev: true
+
+# Rewrite train SQL with sqlglot for a consistent style; kept only if it returns the same rows.
+normalize_sql: true
+
+timeout_s: 5.0       # seconds allowed per gold SQL execution
+sample_rows: 3       # sample rows per table in the schema text of each prompt
