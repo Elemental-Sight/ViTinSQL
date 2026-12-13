@@ -1,5 +1,5 @@
 [project]
-name = "noisql"
+name = "vitinsql"
 version = "0.0.1"
 description = "Vietnamese Text-to-SQL (SQLite) with a small language model: SFT, GRPO and distillation."
 readme = "README.md"
@@ -28,7 +28,7 @@ train = [
 demo = ["gradio>=4.0"]
 
 [project.scripts]
-noisql = "noisql.cli:app"
+vitinsql = "vitinsql.cli:app"
 
 [dependency-groups]
 dev = [
@@ -41,7 +41,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/noisql"]
+packages = ["src/vitinsql"]
 
 [tool.ruff]
 line-length = 100
