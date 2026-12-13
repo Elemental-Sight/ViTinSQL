@@ -19,4 +19,5 @@ jobs:
         run: uv run ruff check .
       - name: Test
         run: uv run pytest
-      # Eval nhanh (model giả, không cần GPU/API key) sẽ được thêm ở Phase 1.
+      # Eval nhanh (20 mẫu cố định, model giả, không cần GPU/API key) nằm trong pytest:
+      # tests/test_eval.py::test_quick_eval_gold_model_scores_100_percent.
