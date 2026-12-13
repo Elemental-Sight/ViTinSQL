@@ -38,3 +38,22 @@
     at maximum. Grader sanity on Spider dev: `SELECT 1` scores 1.1%, no SQL scores 0.0%, gold
     without its `WHERE` scores 56.2%. `format_answer` then `extract_sql` then grader: 100.0%.
 - Status: Phase 1 done. API cost: $0. Next: Phase 2 (dataset: clean, splits, leakage test).
+
+## Phase 2: dataset from existing data
+- Added `data/` (`clean`, `normalize`, `leakage`, `build`, `config`), `configs/data.yaml`, the
+  command `vitinsql data build`, `tests/test_data.py` and `docs/data.md` (full statistics).
+- Decisions: ViBIRD left out for now (optional, needs the large BIRD databases); `dev_in_domain`
+  also drops empty-gold samples so EX is not inflated (`drop_empty_dev` in the config).
+- Why empty gold is dropped: running ViSpider train gold SQL on Spider gave 7,040 rows-returning,
+  1,616 empty, 3 failing. The empty ones sit in databases with empty tables (`geo`, `scholar`,
+  `academic`, `restaurants`, `imdb`, `yelp`), so execution cannot tell right from wrong there.
+- Measured (2026-12-13): `uv run vitinsql data build` (about 23 s).
+  - train: 8,659 loaded, 5,071 kept (`human` 1,251, `oss` 3,820), 146 databases. Dropped:
+    `gpt` 2,165, empty result 1,422, gold error 1.
+  - dev_in_domain: 1,034 loaded, 985 kept (all `oss`), 20 databases. Dropped: empty result 49.
+  - No `db_id` in both train and eval; the check runs in the build and in `tests/test_data.py`.
+  - SQL rewrite with sqlglot: 4,471 rewritten, 600 unchanged, 0 rejected.
+  - Longest train prompt: 18,753 characters (`baseball_1`); median 2,429. Token counts need the
+    Qwen tokenizer (Phase 3), so `max_seq_length` is still to be chosen.
+  - `uv run ruff check .` clean; `uv run pytest`: 83 passed.
+- Status: Phase 2 done. API cost: $0. Next: Phase 3 (baseline and SFT).
