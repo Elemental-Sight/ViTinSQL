@@ -1,0 +1,22 @@
+base_model: unsloth/Qwen3.5-2B
+tokenizer_name: Qwen/Qwen3.5-2B
+train_file: data/processed/train.jsonl
+dev_file: data/processed/dev_in_domain.jsonl
+output_dir: outputs/vitinsql-2b-sft
+hub_repo: null
+
+max_seq_length: 3072   # fallback: 2048
+load_in_4bit: false   # Unsloth's Qwen3.5-2B recipe uses 16-bit LoRA; 2B fits a T4
+lora:
+  r: 16
+  alpha: 16
+  dropout: 0.0
+
+epochs: 2
+learning_rate: 0.0002
+per_device_batch_size: 2
+grad_accum_steps: 8
+warmup_steps: 10
+weight_decay: 0.01
+seed: 3407
+max_steps: -1

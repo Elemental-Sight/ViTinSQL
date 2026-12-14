@@ -53,3 +53,24 @@ def load_samples(
             )
         )
     return samples
+
+
+def load_processed_samples(path: str | Path) -> list[Sample]:
+    """Read a processed JSONL (`data/processed/*.jsonl`, one sample per line, key `gold_sql`)."""
+    samples: list[Sample] = []
+    with Path(path).open(encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            item = json.loads(line)
+            samples.append(
+                Sample(
+                    id=str(item["id"]),
+                    db_id=item["db_id"],
+                    question=item["question_vi"],
+                    gold_sql=item["gold_sql"],
+                    sql_class=item.get("sql_class"),
+                    translation_method=item.get("translation_method"),
+                )
+            )
+    return samples
