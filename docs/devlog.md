@@ -77,5 +77,6 @@
 - Unknowns until the first Kaggle run: whether `FastLanguageModel` loads Qwen3.5-2B (the loader
   falls back to `FastVisionModel`), whether the default LoRA target modules cover the hybrid
   linear-attention layers, and peak memory at 3072 tokens.
-- Results: none yet. Baseline and SFT numbers come from running the two notebooks on Kaggle.
+- Results: none yet. Baseline and SFT numbers come from running the two notebooks on Kaggle;
+  they will be stored in `docs/results/` (see its README).
 - Status: in progress. API cost: $0.

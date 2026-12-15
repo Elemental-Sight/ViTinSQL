@@ -17,7 +17,7 @@ build/
 data/*
 !data/.gitkeep
 !data/README.md
-results/
+/results/
 outputs/
 checkpoints/
 wandb/
