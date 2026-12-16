@@ -80,3 +80,22 @@
 - Results: none yet. Baseline and SFT numbers come from running the two notebooks on Kaggle;
   they will be stored in `docs/results/` (see its README).
 - Status: in progress. API cost: $0.
+
+## Phase 4 (part 1): custom databases
+- Added `custom_dbs/` (`ban_hang`, `quan_an`, `nhan_su`, shared `vn` helpers) and the command
+  `vitinsql data custom-dbs`, which writes `data/custom_dbs/<db_id>/<db_id>.sqlite` (Spider's
+  layout, git-ignored). Data is generated with a fixed seed from fixed name and place lists, so
+  the same seed gives the same rows on any machine (checked by tests, no dependency on Faker).
+- Identifiers are Vietnamese without diacritics (`khach_hang`, `ngay_dat`): harder for a model
+  trained on English Spider schemas, which is the point of an out-of-domain set.
+- Built in on purpose: no empty table (Spider's empty tables made EX meaningless there), some
+  rows with no match on the other side (customers with no orders, dishes never sold, employees
+  who never took leave) and one NULL foreign key (`nhan_vien.ma_quan_ly` of the director).
+- Measured (2026-12-17): `uv run vitinsql data custom-dbs`.
+  - `ban_hang`: khach_hang 60, danh_muc 5, san_pham 23, don_hang 180, chi_tiet_don_hang 451.
+  - `quan_an`: chi_nhanh 4, mon_an 20, ban 32, hoa_don 250, chi_tiet_hoa_don 759.
+  - `nhan_su`: phong_ban 5, chuc_vu 5, nhan_vien 50, nghi_phep 40.
+  - `uv run ruff check .` clean; `uv run pytest`: 120 passed.
+- Not done yet: the `test_ood` questions. They need DeepSeek (model id and prices still to be
+  verified in `configs/providers.yaml`) and the owner's review. Eval data is never used to train.
+- Status: in progress. API cost: $0.
