@@ -48,6 +48,25 @@ def data_build(
     typer.echo(f"\nWritten to {cfg.output_dir}")
 
 
+@data_app.command("custom-dbs")
+def data_custom_dbs(
+    out: Annotated[Path, typer.Option(help="Folder for the databases.")] = Path(
+        "data/custom_dbs"
+    ),
+) -> None:
+    """Build the hand-made Vietnamese databases (ban_hang, quan_an, nhan_su) with a fixed seed."""
+    from vitinsql.custom_dbs import build_all
+    from vitinsql.db import execute_sql, load_schema
+
+    for name, path in build_all(out).items():
+        schema = load_schema(path)
+        counts = {
+            t.name: execute_sql(path, f'SELECT COUNT(*) FROM "{t.name}"').rows[0][0]
+            for t in schema.tables
+        }
+        typer.echo(f"{name}: {path}  " + ", ".join(f"{k}={v}" for k, v in counts.items()))
+
+
 @app.command("eval")
 def eval_cmd(
     model: Annotated[
