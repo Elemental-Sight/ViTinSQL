@@ -77,8 +77,11 @@
 - Unknowns until the first Kaggle run: whether `FastLanguageModel` loads Qwen3.5-2B (the loader
   falls back to `FastVisionModel`), whether the default LoRA target modules cover the hybrid
   linear-attention layers, and peak memory at 3072 tokens.
-- Results: none yet. Baseline and SFT numbers come from running the two notebooks on Kaggle;
-  they will be stored in `docs/results/` (see its README).
+- Baseline (Kaggle T4, 2026-12-19, full dev_in_domain, greedy): EX 464/985 = 47.1%. Weakest
+  classes SET_OP 18.3% and JOIN_ORDER 25.8%; 125 of 521 failures are `no_such_column`. Report:
+  `docs/results/baseline-qwen3.5-2b.{json,md}`. `FastLanguageModel` loads Qwen3.5-2B (no vision
+  fallback needed); Unsloth falls back to float32 on T4, so SFT memory/time is still unmeasured.
+- SFT numbers: pending, will be stored in `docs/results/` (see its README).
 - Status: in progress. API cost: $0.
 
 ## Phase 4 (part 1): custom databases
