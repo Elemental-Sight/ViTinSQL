@@ -7,6 +7,8 @@ questions into SQLite SQL, via SFT, then DeepSeek distillation, then GRPO. Runs 
 ## How to work
 - Work phase by phase. After each phase: run tests, update `docs/devlog.md`, commit, then STOP
   and report (what was done, how to run, measured results, API cost) and wait for confirmation.
+- Read `docs/decisions.md` at the start of a session; add a line there (with the reason) whenever
+  the owner settles a choice.
 - Ask when something is ambiguous or a major choice is needed. The owner is new to SQL/DB:
   explain SQL and design decisions briefly in docstrings or `docs/`.
 - Never invent numbers. Every number comes from a real run, with the command to reproduce it.

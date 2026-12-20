@@ -20,7 +20,7 @@ from typing import Any
 from vitinsql.eval.grader import grade
 from vitinsql.eval.hf_predictor import prompt_only
 from vitinsql.llm.client import BudgetExceeded, DeepSeekClient
-from vitinsql.prompts import extract_sql
+from vitinsql.prompts import extract_sql, format_answer
 
 TEACHER_RULES = """Rules for the query:
 - Use only SQLite syntax: plain 'text' literals (never N'...'), LIMIT instead of TOP.
@@ -107,4 +107,42 @@ def distill_file(
     stats["remaining"] = len(items) - len(done) - stats["processed"]
     stats["run_cost_usd"] = client.run_cost
     stats["total_spent_usd"] = client.ledger.spent(client.cfg.provider)
+    return stats
+
+
+def build_distilled(train: str | Path, distill: str | Path, out: str | Path) -> dict[str, int]:
+    """The SFT v2 train file: same rows as `train`, with the teacher's SQL as the answer where it
+    matched the gold result, the gold SQL everywhere else. `answer_source` says which one."""
+    teacher: dict[str, dict[str, Any]] = {}
+    for line in Path(distill).read_text(encoding="utf-8").splitlines():
+        if line:
+            row = json.loads(line)
+            teacher[row["id"]] = row
+    stats = {"rows": 0, "teacher": 0, "gold": 0, "not_asked": 0}
+    out_path = Path(out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8", newline="\n") as f:
+        for line in Path(train).read_text(encoding="utf-8").splitlines():
+            if not line:
+                continue
+            item = json.loads(line)
+            t = teacher.get(item["id"])
+            if t is not None and t["gold_sql"] != item["gold_sql"]:
+                raise ValueError(f"{item['id']}: distill file was made from another train file")
+            messages = [dict(m) for m in item["messages"]]
+            if messages[-1]["role"] != "assistant":
+                raise ValueError(f"{item['id']}: last message is not the answer")
+            if t is not None and t["teacher_match"] and t["teacher_sql"]:
+                messages[-1]["content"] = format_answer(t["teacher_sql"])
+                item["answer_sql"] = t["teacher_sql"]
+                item["answer_source"] = f"teacher:{t['teacher_model']}"
+                stats["teacher"] += 1
+            else:
+                item["answer_sql"] = item["gold_sql"]
+                item["answer_source"] = "gold"
+                stats["gold"] += 1
+                stats["not_asked"] += t is None
+            item["messages"] = messages
+            f.write(json.dumps(item, ensure_ascii=False) + "\n")
+            stats["rows"] += 1
     return stats

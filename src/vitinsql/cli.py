@@ -228,6 +228,25 @@ def data_distill(
     typer.echo(f"Written to {out}")
 
 
+@data_app.command("build-distill")
+def data_build_distill(
+    distill: Annotated[Path, typer.Option(help="Output of `vitinsql data distill`.")],
+    train: Annotated[Path, typer.Option(help="Train file the teacher answered.")] = Path(
+        "data/processed/train.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="SFT v2 train file.")] = Path(
+        "data/processed/train_distill.jsonl"
+    ),
+) -> None:
+    """SFT v2 train file: teacher SQL where it matched the gold result, gold SQL elsewhere."""
+    from vitinsql.generate.distill import build_distilled
+
+    stats = build_distilled(train, distill, out)
+    typer.echo(f"{stats['rows']} rows: teacher {stats['teacher']}, gold {stats['gold']} "
+               f"(not asked {stats['not_asked']})")
+    typer.echo(f"Written to {out}")
+
+
 _CHECKED = Path("data/processed/test_ood_checked.jsonl")
 _OOD_SQL = Path("data/processed/test_ood_sql.jsonl")
 _DECISIONS = Path("configs/test_ood_review.yaml")

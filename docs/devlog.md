@@ -252,3 +252,24 @@
     keep the gold SQL. `spider-train-04757`: both answered in prose (ambiguous "Clerk").
   - Pro costs about 4.5x flash per question (public list prices) for +1 match: flash chosen as
     the teacher, pending the owner's approval of the full run.
+- SFT v2 data and run setup:
+  - `uv run vitinsql data build-distill --distill data/processed/distill_deepseek-flash.jsonl`
+    writes `data/processed/train_distill.jsonl`: the same 5,071 rows and prompts as
+    `train.jsonl`; the answer is the teacher's SQL where it matched, the gold SQL elsewhere;
+    `answer_source` (`teacher:<model>` or `gold`) and `answer_sql` record which. `gold_sql` is
+    unchanged. All 5,071 gold answers in `train.jsonl` are `format_answer(gold_sql)`, so teacher
+    answers use the very same format.
+  - `configs/sft_v2.yaml` = `configs/sft.yaml` except `train_file` and `output_dir` (a test
+    checks this). Notebook 02 takes `CONFIG = "sft_v2.yaml"`; `scripts/pack_kaggle_data.py`
+    adds `train_distill.jsonl` to the Kaggle zip when it exists.
+- Full teacher run (owner approved, 2026-12-20):
+  `uv run vitinsql data distill --model flash --all --out data/processed/distill_deepseek-flash.jsonl`
+  (the 100 trial answers were reused; 5,071 calls in all, all off-peak; about 60 min of calls,
+  plus a ~35 min pause while the laptop slept, resumed by itself).
+  - Match 4,177/5,071 = 82.4%; wrong_result 797, empty_output 89 (prose answers, none hit the
+    400-token limit, median 49 tokens), no_such_column 6, syntax/other 2.
+  - Per class: AGG_ONLY 92.7, SIMPLE 91.7, SELECT_WHERE 88.1, ORDER_LIMIT 87.6, JOIN 81.0,
+    NESTED 78.5, GROUP_HAVING 76.5, GROUP_BY 74.7, SET_OP 73.0, JOIN_ORDER 69.8 (%).
+  - 2,560 of the matches are written differently from the gold SQL.
+  - `uv run vitinsql data build-distill --distill data/processed/distill_deepseek-flash.jsonl`:
+    5,071 rows, teacher 4,177, gold 894.

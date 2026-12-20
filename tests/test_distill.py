@@ -9,9 +9,16 @@ from pathlib import Path
 from typer.testing import CliRunner
 
 from vitinsql.cli import app
-from vitinsql.generate.distill import TEACHER_RULES, distill_file, pick_sample, teacher_messages
+from vitinsql.generate.distill import (
+    TEACHER_RULES,
+    build_distilled,
+    distill_file,
+    pick_sample,
+    teacher_messages,
+)
 from vitinsql.llm.client import CostLedger, DeepSeekClient, DeepSeekConfig
 from vitinsql.prompts import SYSTEM_PROMPT
+from vitinsql.train.config import load_sft_config
 
 USAGE = {"prompt_cache_hit_tokens": 0, "prompt_cache_miss_tokens": 100, "completion_tokens": 20}
 
@@ -98,6 +105,32 @@ def test_distill_stops_at_the_budget(tmp_path: Path) -> None:
                             ledger=CostLedger(tmp_path / "l.jsonl"), transport=send)
     stats = distill_file(train, tmp_path / "out.jsonl", db_root, client)
     assert stats["stopped"] and stats["processed"] == 0 and calls == []
+
+
+def test_build_distilled_uses_teacher_only_where_it_matched(tmp_path: Path) -> None:
+    train, _ = _setup(tmp_path)
+    rows = [json.loads(x) for x in train.read_text(encoding="utf-8").splitlines()]
+    distill = tmp_path / "distill.jsonl"
+    distill.write_text(json.dumps({
+        "id": rows[1]["id"], "gold_sql": rows[1]["gold_sql"], "teacher_model": "m",
+        "teacher_sql": "SELECT COUNT(ten) FROM k", "teacher_match": True,
+    }) + "\n", encoding="utf-8")
+    out = tmp_path / "v2.jsonl"
+    stats = build_distilled(train, distill, out)
+    assert stats == {"rows": 2, "teacher": 1, "gold": 1, "not_asked": 1}
+    built = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
+    assert built[0]["messages"] == rows[0]["messages"] and built[0]["answer_source"] == "gold"
+    assert built[1]["answer_source"] == "teacher:m"
+    assert built[1]["messages"][-1]["content"] == "```sql\nSELECT COUNT(ten) FROM k\n```"
+    assert built[1]["messages"][:-1] == rows[1]["messages"][:-1]  # same prompt
+    assert built[1]["gold_sql"] == rows[1]["gold_sql"]  # gold kept for grading
+
+
+def test_sft_v2_config_differs_from_v1_only_in_data_and_output() -> None:
+    v1 = load_sft_config("configs/sft.yaml").model_dump()
+    v2 = load_sft_config("configs/sft_v2.yaml").model_dump()
+    assert {k for k in v1 if v1[k] != v2[k]} == {"train_file", "output_dir"}
+    assert v2["train_file"].name == "train_distill.jsonl"
 
 
 def test_cli_refuses_eval_files_and_needs_a_limit(tmp_path: Path) -> None:
