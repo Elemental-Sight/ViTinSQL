@@ -67,6 +67,155 @@ def data_custom_dbs(
         typer.echo(f"{name}: {path}  " + ", ".join(f"{k}={v}" for k, v in counts.items()))
 
 
+@data_app.command("ood-sql")
+def data_ood_sql(
+    db_root: Annotated[Path, typer.Option(help="Folder of the custom databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    out: Annotated[Path, typer.Option(help="JSONL file to write.")] = Path(
+        "data/processed/test_ood_sql.jsonl"
+    ),
+    seed: Annotated[int, typer.Option(help="Seed for picking slot values.")] = 0,
+    per_template: Annotated[int, typer.Option(help="Max instances per template.")] = 3,
+    max_rows: Annotated[int, typer.Option(help="Drop queries returning more rows.")] = 30,
+) -> None:
+    """Build test_ood candidates from hand-written SQL templates (no LLM, gold SQL by design)."""
+    from vitinsql.generate.ood_sql import build_ood_sql
+
+    stats = build_ood_sql(db_root, out, seed=seed, per_template=per_template, max_rows=max_rows)
+    by_db = ", ".join(f"{k}={v}" for k, v in stats["by_db"].items())
+    typer.echo(f"kept {stats['total']}: {by_db}")
+    typer.echo("by sql_class: " + ", ".join(f"{k}={v}" for k, v in stats["by_sql_class"].items()))
+    typer.echo(f"dropped: {stats['dropped']}")
+    typer.echo(f"Written to {out}")
+
+
+@data_app.command("ood-rephrase")
+def data_ood_rephrase(
+    limit: Annotated[int | None, typer.Option(help="Rephrase at most N new questions.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Rephrase every remaining question.")] = (
+        False
+    ),
+    inp: Annotated[Path, typer.Option("--in", help="Template candidates (JSONL).")] = Path(
+        "data/processed/test_ood_sql.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Rephrased output (JSONL, appended).")] = Path(
+        "data/processed/test_ood_rephrased.jsonl"
+    ),
+    model: Annotated[str, typer.Option(help="Alias or id from configs/providers.yaml.")] = "pro",
+    variants: Annotated[int, typer.Option(help="Questions per gold query, each in a style.")] = 2,
+    retry_rejected: Annotated[bool, typer.Option(help="Ask again for rejected rows.")] = False,
+    config: Annotated[Path, typer.Option(help="Provider settings.")] = Path(
+        "configs/providers.yaml"
+    ),
+    ledger: Annotated[Path, typer.Option(help="Cost ledger (JSONL).")] = Path(
+        "data/cost_ledger.jsonl"
+    ),
+) -> None:
+    """Rephrase test_ood questions with DeepSeek (paid; the gold SQL is never changed)."""
+    from vitinsql.generate.rephrase import rephrase_file
+    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_deepseek_config
+
+    if limit is None and not all_:
+        typer.echo("Give --limit N (try 100 first) or --all.", err=True)
+        raise typer.Exit(code=2)
+    cfg = load_deepseek_config(config)
+    client = DeepSeekClient(cfg, model=model, ledger=CostLedger(ledger))
+    stats = rephrase_file(inp, out, client, limit=None if all_ else limit, variants=variants,
+                          retry_rejected=retry_rejected)
+    typer.echo(f"processed {stats['processed']}, accepted {stats['accepted']}, "
+               f"rejected {stats['rejected']}, remaining {stats['remaining']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f} (stop at ${cfg.stop_at_usd:.2f})")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"Written to {out}")
+
+
+@data_app.command("ood-roundtrip")
+def data_ood_roundtrip(
+    limit: Annotated[int | None, typer.Option(help="Check at most N new questions.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Check every remaining question.")] = False,
+    inp: Annotated[Path, typer.Option("--in", help="Rephrased questions (JSONL).")] = Path(
+        "data/processed/test_ood_rephrased.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Checked output (JSONL, appended).")] = Path(
+        "data/processed/test_ood_checked.jsonl"
+    ),
+    db_root: Annotated[Path, typer.Option(help="Folder of the custom databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    model: Annotated[str, typer.Option(help="Alias or id from configs/providers.yaml.")] = "pro",
+    config: Annotated[Path, typer.Option(help="Provider settings.")] = Path(
+        "configs/providers.yaml"
+    ),
+    ledger: Annotated[Path, typer.Option(help="Cost ledger (JSONL).")] = Path(
+        "data/cost_ledger.jsonl"
+    ),
+) -> None:
+    """Flag rephrased questions a strong model cannot turn back into the gold result (paid)."""
+    from vitinsql.generate.roundtrip import roundtrip_file
+    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_deepseek_config
+
+    if limit is None and not all_:
+        typer.echo("Give --limit N (try 100 first) or --all.", err=True)
+        raise typer.Exit(code=2)
+    cfg = load_deepseek_config(config)
+    client = DeepSeekClient(cfg, model=model, ledger=CostLedger(ledger))
+    stats = roundtrip_file(inp, out, db_root, client, limit=None if all_ else limit)
+    typer.echo(f"processed {stats['processed']}, match {stats['match']}, "
+               f"mismatch {stats['by_error']}, remaining {stats['remaining']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f} (stop at ${cfg.stop_at_usd:.2f})")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"Written to {out}")
+
+
+
+_CHECKED = Path("data/processed/test_ood_checked.jsonl")
+_OOD_SQL = Path("data/processed/test_ood_sql.jsonl")
+_DECISIONS = Path("configs/test_ood_review.yaml")
+
+
+@data_app.command("ood-review")
+def data_ood_review(
+    out: Annotated[Path, typer.Option(help="Markdown review sheet.")] = Path(
+        "data/processed/test_ood_review.md"
+    ),
+    per_db: Annotated[int, typer.Option(help="Random accepted items shown per database.")] = 8,
+    decisions: Annotated[Path, typer.Option(help="Review decisions (YAML).")] = _DECISIONS,
+) -> None:
+    """Write the review sheet: flagged items with Claude's notes, then a random sample."""
+    from vitinsql.generate.review import load_decisions, write_review
+
+    stats = write_review(_CHECKED, _OOD_SQL, load_decisions(decisions), out, sample_per_db=per_db)
+    typer.echo(f"{stats['flagged']} flagged + {stats['sampled']} sampled -> {out}")
+
+
+@data_app.command("ood-build")
+def data_ood_build(
+    out: Annotated[Path, typer.Option(help="Final eval file.")] = Path(
+        "data/processed/test_ood.jsonl"
+    ),
+    db_root: Annotated[Path, typer.Option(help="Folder of the custom databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    decisions: Annotated[Path, typer.Option(help="Review decisions (YAML).")] = _DECISIONS,
+) -> None:
+    """Build test_ood.jsonl (eval format) once the owner has reviewed the questions."""
+    from vitinsql.generate.review import build_test_ood, load_decisions
+
+    try:
+        stats = build_test_ood(_CHECKED, _OOD_SQL, load_decisions(decisions), db_root, out)
+    except PermissionError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"{stats['total']} questions on {stats['queries']} gold queries: {stats['by_db']}")
+    typer.echo(f"by translation_method: {stats['by_translation_method']}")
+    typer.echo(f"Written to {out}")
+
+
 @app.command("eval")
 def eval_cmd(
     model: Annotated[

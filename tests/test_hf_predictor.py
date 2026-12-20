@@ -12,7 +12,34 @@ from vitinsql.eval.hf_predictor import (
     load_prompts,
     predict_all,
     prompt_only,
+    stop_token_ids,
 )
+
+
+class _Cfg:
+    def __init__(self, **kw: object) -> None:
+        self.__dict__.update(kw)
+
+
+class _Tok:
+    """Qwen3.5-like tokenizer: eos is <|im_end|> (248046), <|endoftext|> is 248044."""
+
+    eos_token_id = 248046
+    unk_token_id = None
+
+    def convert_tokens_to_ids(self, token: str) -> int:
+        return {"<|im_end|>": 248046, "<|endoftext|>": 248044}[token]
+
+
+def test_stop_token_ids_include_chat_end_and_config_eos() -> None:
+    # Multimodal Qwen3.5: no generation_config file, eos only in text_config.
+    model = _Cfg(generation_config=_Cfg(eos_token_id=None),
+                 config=_Cfg(text_config=_Cfg(eos_token_id=248044)))
+    assert stop_token_ids(model, _Tok()) == [248044, 248046]
+    # A processor wrapping the tokenizer, eos given as a list.
+    proc = _Cfg(tokenizer=_Tok())
+    model = _Cfg(generation_config=_Cfg(eos_token_id=[248044, 1]), config=_Cfg())
+    assert stop_token_ids(model, proc) == [1, 248044, 248046]
 
 
 def _msgs(q: str, answer: str | None = None) -> list[dict[str, str]]:

@@ -72,6 +72,29 @@ def dict_predictor(predictions: dict[str, str | None]) -> Predictor:
     return predict
 
 
+def stop_token_ids(model: Any, tokenizer: Any) -> list[int]:
+    """Token ids that end an answer: the model config's eos plus the chat end-of-turn token.
+
+    Qwen3.5's config says eos = <|endoftext|>, but a chat answer ends with <|im_end|> (the
+    tokenizer's eos). A fine-tuned model reloaded from disk emits <|im_end|> and, if only the
+    config eos stops it, keeps writing imaginary turns until max_new_tokens.
+    """
+    inner = getattr(tokenizer, "tokenizer", tokenizer)
+    ids: list[int] = []
+    config = getattr(model, "config", None)
+    configs = (getattr(model, "generation_config", None), config,
+               getattr(config, "text_config", None))  # multimodal: eos lives in text_config
+    for cfg in configs:
+        value = getattr(cfg, "eos_token_id", None)
+        ids.extend(value if isinstance(value, list | tuple) else [value])
+    ids.append(getattr(inner, "eos_token_id", None))
+    if hasattr(inner, "convert_tokens_to_ids"):
+        im_end = inner.convert_tokens_to_ids("<|im_end|>")
+        if im_end != getattr(inner, "unk_token_id", None):
+            ids.append(im_end)
+    return sorted({i for i in ids if isinstance(i, int)})
+
+
 def make_hf_generate(model: Any, tokenizer: Any, max_new_tokens: int = 256) -> GenerateFn:
     """Greedy generation for a loaded model. Left padding so batched prompts end together."""
     import torch
@@ -81,6 +104,7 @@ def make_hf_generate(model: Any, tokenizer: Any, max_new_tokens: int = 256) -> G
     inner.padding_side = "left"
     if inner.pad_token is None:
         inner.pad_token = inner.eos_token
+    eos_ids = stop_token_ids(model, tokenizer)
 
     def generate(texts: Sequence[str]) -> list[str]:
         enc = tokenizer(
@@ -93,6 +117,7 @@ def make_hf_generate(model: Any, tokenizer: Any, max_new_tokens: int = 256) -> G
                 max_new_tokens=max_new_tokens,
                 do_sample=False,  # greedy: repeatable numbers
                 pad_token_id=inner.pad_token_id,
+                eos_token_id=eos_ids,
                 use_cache=True,
             )
         new_tokens = out[:, enc["input_ids"].shape[1] :]

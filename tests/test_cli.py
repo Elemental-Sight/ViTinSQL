@@ -25,6 +25,6 @@ def test_data_custom_dbs_command(tmp_path) -> None:
 
     result = CliRunner().invoke(app, ["data", "custom-dbs", "--out", str(tmp_path)])
     assert result.exit_code == 0, result.output
-    for name in ("ban_hang", "quan_an", "nhan_su"):
+    for name in ("ban_hang", "quan_an", "nhan_su", "truong_hoc", "thu_vien"):
         assert name in result.output
         assert (tmp_path / name / f"{name}.sqlite").exists()

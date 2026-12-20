@@ -105,6 +105,84 @@
   - `quan_an`: chi_nhanh 4, mon_an 20, ban 32, hoa_don 250, chi_tiet_hoa_don 759.
   - `nhan_su`: phong_ban 5, chuc_vu 5, nhan_vien 50, nghi_phep 40.
   - `uv run ruff check .` clean; `uv run pytest`: 120 passed.
-- Not done yet: the `test_ood` questions. They need DeepSeek (model id and prices still to be
-  verified in `configs/providers.yaml`) and the owner's review. Eval data is never used to train.
-- Status: in progress. API cost: $0.
+- Status: done. API cost: $0.
+
+## Phase 4 (part 2): test_ood gold SQL from templates
+- Decision with the owner: the gold SQL must not come from an LLM. `generate/ood_templates.py`
+  holds hand-written templates per database (SQL with `{slot}` holes plus a plain Vietnamese
+  question); `generate/ood_sql.py` fills the slots from real values, runs each query and keeps it
+  only if it returns 1 to 30 rows and, for `ORDER BY ... LIMIT k`, rows k and k+1 do not tie.
+  An LLM may later rephrase the question, never the SQL. Command: `vitinsql data ood-sql`.
+- Dates in questions read as dd/mm/yyyy while the database stores yyyy-mm-dd, on purpose.
+- Measured (2026-12-20): `uv run vitinsql data ood-sql` (seed 0, up to 3 instances per template,
+  67 templates: ban_hang 23, quan_an 22, nhan_su 22) kept 112: ban_hang 36, quan_an 41,
+  nhan_su 35. By class: JOIN 21, AGG_ONLY 19, SELECT_WHERE 18, GROUP_BY 9, ORDER_LIMIT 9,
+  SET_OP 9, NESTED 8, GROUP_HAVING 7, JOIN_ORDER 6, SIMPLE 6. 3 instances dropped as empty.
+  Templates that were always empty or tied were replaced or removed.
+  `uv run ruff check .` clean; `uv run pytest`: 128 passed.
+
+## Phase 4 (part 3): DeepSeek rephrasing and round-trip check
+- `llm/client.py`: DeepSeek client (OpenAI format, non-thinking mode) that writes every call to
+  `data/cost_ledger.jsonl` from the API's `usage` and refuses a call once the recorded spend would
+  reach `stop_at_usd`. Model ids and peak prices verified on 2026-12-20 on DeepSeek's pricing page
+  and stored in `configs/providers.yaml`; off-peak = half price. The owner raised the budget from
+  $2 to $4 (auto-stop $3.80).
+- `vitinsql data ood-rephrase`: the LLM rewrites each template question (2 variants per query,
+  each in a different style) from the template question and the gold SQL; the SQL is never
+  changed. A rewrite is rejected (template question kept) if it drops a slot value.
+- `vitinsql data ood-roundtrip`: `deepseek-v4-pro` writes SQL from schema + rewritten question;
+  the result is graded against the gold. Flags: `ok`, `ok_lenient` (gold columns plus extra
+  columns or duplicate rows), `review`. Flags only order the owner's review; nothing is dropped
+  for a model failure, which would bias `test_ood` towards questions LLMs find easy.
+- A first pass with `deepseek-flash` (100 questions) changed little and once turned "which
+  category" into "which dish"; it was set aside and `deepseek-v4-pro` used instead.
+- The round trip exposed a template error (`ns_above_avg` returned salaries the question did not
+  ask for); the SQL was fixed and checks re-graded from the stored model SQL, no new calls.
+- Measured (2026-12-20, all calls off-peak), from the ledger:
+  - flash rephrase: 103 calls, $0.0051; v4-pro rephrase: 234 calls, $0.0358;
+    v4-pro round trip: 228 calls, $0.0348. Total $0.0756 of $4.
+  - 224 questions (112 queries x 2): 216 rewrites accepted, 8 kept the template question.
+  - Round trip: ok 159, ok_lenient 53, review 12. Of the 12, Claude reads 3 as real meaning
+    drift, 1 as borderline, 8 as fine questions the checking model got wrong (5 of them T-SQL
+    `N'...'` literals, invalid in SQLite).
+  - `uv run ruff check .` clean; `uv run pytest`: 141 passed.
+
+## Phase 4 (part 4): two more databases, review gate, final build
+- Why: with 112 distinct gold queries the 95% interval of an accuracy near 70% is about +-8
+  points (binomial estimate, the two variants of a query are not independent), too wide to
+  compare SFT, GRPO and distillation. More queries and more domains narrow it.
+- New databases (7 tables each, fixed seeds, old databases unchanged):
+  - `truong_hoc`: khoa 4, giang_vien 12, lop 8, sinh_vien 80, mon_hoc 12, lop_hoc_phan 22,
+    dang_ky 339 (many-to-many; `diem` REAL, NULL for the current term: 132 rows).
+  - `thu_vien`: the_loai 6, tac_gia 14, sach 18, sach_tac_gia 20 (many-to-many), ban_doc 50,
+    thu_thu 4, phieu_muon 220 (17 still out, `ngay_tra` NULL). Real book titles and authors as
+    bibliographic facts; readers and staff are random names.
+  - Both repeat column names across tables (`ho_ten`, `ma_khoa`) on purpose.
+- Template rules tightened after reading the new items: a tie anywhere in the first k+1 ordered
+  rows (not only at the cut) drops an instance, since the grader compares ordered rows in order;
+  full ORDER BY without LIMIT needs distinct keys; set-operation slots marked `symmetric` do not
+  produce "A and B" and "B and A" twice. The 112 earlier queries were unaffected (checked).
+- Review gate: `configs/test_ood_review.yaml` holds Claude's proposals (6 rewrites to replace by
+  the template question, notes for all 17 flagged items); `vitinsql data ood-review` writes the
+  sheet (17 flagged + 8 random per database); `vitinsql data ood-build` refuses to run until the
+  owner sets `reviewed_by_owner: true`. Gold SQL in the final file always comes from the
+  template candidates, never from a copy.
+- Measured (2026-12-20):
+  - `uv run vitinsql data ood-sql`: 210 gold queries from 133 templates (ban_hang 36,
+    quan_an 41, nhan_su 35, truong_hoc 52, thu_vien 46). By class: JOIN 41, SELECT_WHERE 31,
+    AGG_ONLY 28, SET_OP 21, JOIN_ORDER 18, GROUP_BY 15, GROUP_HAVING 15, ORDER_LIMIT 15,
+    NESTED 14, SIMPLE 12.
+  - 420 questions (2 per query): 407 rewrites accepted, 13 kept the template question.
+  - Round trip: ok 306, ok_lenient 97, review 17; Claude reads 6 of the 17 as meaning drift.
+  - DeepSeek cost from the ledger, all off-peak: flash rephrase 103 calls $0.0051, v4-pro
+    rephrase 430 calls $0.0698, v4-pro round trip 424 calls $0.0750. Total $0.1499 of $4.
+  - `uv run ruff check .` clean; `uv run pytest`: 148 passed.
+- Owner review (2026-12-20): agreed with all 17 proposals; `quan_an-024-v1` also goes back to
+  the template question (7 replaced in total). Two sampled items the owner questioned were kept:
+  `ban_hang-009-v1` ("cạn kiệt" means out of stock now, as the gold SQL does) and
+  `ban_hang-034-v2` (a customer with only cancelled orders has not bought; no such customer
+  exists in `ban_hang`, so the gold result is the same under either reading).
+- `uv run vitinsql data ood-build`: `data/processed/test_ood.jsonl`, 420 questions on 210 gold
+  queries (ban_hang 72, quan_an 82, nhan_su 70, truong_hoc 104, thu_vien 92);
+  translation_method deepseek-v4-pro-rephrase 400, template 20.
+- Next: SFT v1 measurement on test_ood (Kaggle).
