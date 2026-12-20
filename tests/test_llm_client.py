@@ -12,8 +12,10 @@ from vitinsql.llm.client import (
     DeepSeekClient,
     DeepSeekConfig,
     call_cost,
+    flatten_usage,
     is_peak,
     load_deepseek_config,
+    load_provider_config,
 )
 
 SUNDAY = datetime(2026, 12, 20, 3, 0, tzinfo=UTC)
@@ -42,9 +44,33 @@ def _fake(reply: str, usage: dict[str, int] | None = None):
 def test_real_config_has_verified_prices() -> None:
     cfg = load_deepseek_config("configs/providers.yaml")
     assert cfg.model_id("flash") == "deepseek-flash"
-    assert cfg.stop_at_usd < cfg.budget_usd
     with pytest.raises(ValueError):
         cfg.model_id("not-a-model")
+
+
+def test_committed_config_has_no_budget() -> None:
+    import yaml
+
+    raw = yaml.safe_load(Path("configs/providers.yaml").read_text(encoding="utf-8"))
+    for provider in ("deepseek", "openai"):
+        assert not {"budget_usd", "stop_at_usd"} & set(raw[provider])
+
+
+def test_budget_comes_from_the_local_file(tmp_path: Path) -> None:
+    budget = tmp_path / "budget.yaml"
+    budget.write_text("openai:\n  budget_usd: 2.0\n  stop_at_usd: 1.5\n", encoding="utf-8")
+    cfg = load_provider_config("openai", "configs/providers.yaml", budget_path=budget)
+    assert (cfg.budget_usd, cfg.stop_at_usd) == (2.0, 1.5)
+    # The DeepSeek entry is missing there: no budget, so no paid call is made.
+    cfg = load_provider_config("deepseek", "configs/providers.yaml", budget_path=budget)
+    assert cfg.stop_at_usd is None
+    send, calls = _fake("x")
+    client = DeepSeekClient(cfg, ledger=CostLedger(tmp_path / "l.jsonl"), transport=send)
+    from vitinsql.llm.client import BudgetExceeded
+
+    with pytest.raises(BudgetExceeded, match="budget.local.yaml"):
+        client.chat([{"role": "user", "content": "hi"}], purpose="t")
+    assert calls == []
 
 
 def test_peak_windows() -> None:
@@ -82,6 +108,39 @@ def test_budget_stops_before_the_call(tmp_path: Path) -> None:
     with pytest.raises(BudgetExceeded):
         client.chat([{"role": "user", "content": "hi"}], purpose="t")
     assert calls == []  # nothing was sent
+
+
+def test_each_provider_has_its_own_budget(tmp_path: Path) -> None:
+    ledger = CostLedger(tmp_path / "ledger.jsonl")
+    ledger.record({"provider": "openai", "cost_usd": 1.79})
+    ledger.record({"cost_usd": 0.01})  # old entries have no provider: DeepSeek
+    assert ledger.spent("deepseek") == pytest.approx(0.01)
+    assert ledger.spent("openai") == pytest.approx(1.79)
+    assert ledger.spent() == pytest.approx(1.80)
+    send, calls = _fake("x")
+    DeepSeekClient(_cfg(stop_at=1.80), ledger=ledger, transport=send).chat(
+        [{"role": "user", "content": "hi"}], purpose="t")  # OpenAI spend does not block it
+    assert len(calls) == 1
+    entry = json.loads(ledger.path.read_text(encoding="utf-8").splitlines()[-1])
+    assert entry["provider"] == "deepseek"
+
+
+def test_openai_config_and_usage() -> None:
+    cfg = load_provider_config("openai", "configs/providers.yaml")
+    assert cfg.provider == "openai" and cfg.model_id("luna") == "gpt-6-luna"
+    assert cfg.max_tokens_param == "max_completion_tokens" and not cfg.send_temperature
+    assert load_deepseek_config("configs/providers.yaml").extra_body == {
+        "thinking": {"type": "disabled"}}
+    with pytest.raises(ValueError):
+        load_provider_config("groq", "configs/providers.yaml")  # no budget: not a paid provider
+    usage = {"prompt_tokens": 1000, "completion_tokens": 50,
+             "prompt_tokens_details": {"cached_tokens": 600}}
+    flat = flatten_usage(usage)
+    assert flat == {"prompt_tokens": 1000, "completion_tokens": 50,
+                    "prompt_cache_hit_tokens": 600}
+    # 600 cached + 400 uncached input, 50 output, no off-peak discount.
+    assert call_cost(cfg, "gpt-6-luna", flat, peak=False) == pytest.approx(
+        (600 * 0.01 + 400 * 0.10 + 50 * 0.50) / 1e6)
 
 
 ITEM = {"id": "ood-x-001", "db_id": "x", "gold_sql": "SELECT ho_ten FROM k WHERE tp = 'Huế'",

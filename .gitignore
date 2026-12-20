@@ -2,6 +2,8 @@
 .env
 .env.*
 !.env.example
+# Local settings, e.g. budgets of the paid APIs (configs/budget.local.yaml)
+*.local.yaml
 
 # Python
 __pycache__/
