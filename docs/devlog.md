@@ -230,3 +230,25 @@
     50.0%, base 160/420 = 38.1%. On the 411 unchanged questions both models gave exactly the
     same answers as version 2 (greedy, stable). Local `vitinsql regrade` gives the same 210/160.
     JOIN is still the one class where SFT loses (34.1% vs 51.2%).
+
+## Phase 5: DeepSeek distillation (SFT v2)
+
+- Order changed with the owner (2026-12-20): distillation first (SFT v2, trained from the base
+  model with the same config as v1), then GRPO from the better of v1/v2.
+- `vitinsql data distill` (`src/vitinsql/generate/distill.py`): the teacher gets the student's
+  exact prompt plus `TEACHER_RULES` (SQLite only, only asked columns, DISTINCT, exact values, no
+  guessed ids). Its SQL is graded against the gold result; only a match may replace the gold
+  answer, so the teacher can change the style but not the answer. Train data only (the CLI
+  refuses `dev`/`test_ood` files). Thinking disabled, temperature 0, max 400 tokens.
+- Teacher choice on the same 100 train questions (`--sample 100 --seed 0 --limit 100`):
+  - `uv run vitinsql data distill --model flash --sample 100 --limit 100 --out
+    data/processed/distill_pick_flash.jsonl`: deepseek-flash 78/100 match (wrong_result 21,
+    empty_output 1).
+  - same with `--model pro --out data/processed/distill_pick_pro.jsonl`: deepseek-v4-pro
+    79/100 (wrong_result 20, empty_output 1).
+  - Both match 76, flash only 2, pro only 3, neither 19. Of the matches, 58 (flash) / 59 (pro)
+    are written differently from the gold SQL. Most "neither" items are Spider gold quirks (e.g.
+    gold `SELECT order_id, COUNT(DISTINCT product_id)` for a question about quantities); those
+    keep the gold SQL. `spider-train-04757`: both answered in prose (ambiguous "Clerk").
+  - Pro costs about 4.5x flash per question (public list prices) for +1 match: flash chosen as
+    the teacher, pending the owner's approval of the full run.

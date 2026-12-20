@@ -1,7 +1,7 @@
 # ViTinSQL: project rules for coding agents
 
 Goal: a ~2B model (default `Qwen/Qwen3.5-2B`, verify name on Hugging Face) that turns Vietnamese
-questions into SQLite SQL, via SFT, then GRPO, then DeepSeek distillation. Runs offline on a
+questions into SQLite SQL, via SFT, then DeepSeek distillation, then GRPO. Runs offline on a
 6GB laptop GPU; training runs on Colab/Kaggle T4 16GB.
 
 ## How to work
@@ -33,9 +33,11 @@ questions into SQLite SQL, via SFT, then GRPO, then DeepSeek distillation. Runs 
 1. DB layer (`db/`) + grader (`eval/`); gold SQL of dev set scores EX about 100%; `docs/sql_notes.md`.
 2. Dataset from existing data: clean, splits, leakage test, stats.
 3. Baseline + SFT (QLoRA, Unsloth + TRL).
-4. Custom DBs (`ban_hang`, `quan_an`, `nhan_su`) + `test_ood` (owner reviews questions).
-5. GRPO with execution rewards.
-6. DeepSeek distillation (tiered, filtered by execution match).
+4. Custom DBs (5 databases) + `test_ood` (owner reviews questions).
+5. DeepSeek distillation: SFT v2 trained from the base model on train questions whose SQL is
+   written by DeepSeek and kept only if its result matches the gold result (else gold SQL).
+   Same config as SFT v1, so the comparison shows what the teacher adds.
+6. GRPO with execution rewards, starting from the best SFT model (v1 or v2).
 7. Export GGUF Q4_K_M, speed benchmark, offline Gradio demo.
 8. Polish and release v1.0.0.
 

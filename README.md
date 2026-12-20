@@ -1,15 +1,23 @@
 # ViTinSQL
 
 Vietnamese **Text-to-SQL (SQLite)** with a small (~2B) language model that runs offline on a
-6GB laptop GPU. Pipeline: SFT on published Vietnamese Text-to-SQL data, then GRPO with execution
-rewards, then a distillation experiment with DeepSeek as teacher.
+6GB laptop GPU. Pipeline: SFT on published Vietnamese Text-to-SQL data, then distillation with
+DeepSeek as teacher (SQL kept only if it runs to the right result), then GRPO with execution
+rewards.
 
 > **Tóm tắt (Tiếng Việt):** ViTinSQL huấn luyện một model nhỏ (~2B tham số) chuyển câu hỏi tiếng
-> Việt thành câu SQL SQLite, chạy offline trên laptop GPU 6GB. Quy trình gồm SFT, GRPO (thưởng
-> tính bằng cách chạy SQL) và distillation từ DeepSeek. Dự án đang ở giai đoạn khởi tạo.
+> Việt thành câu SQL SQLite, chạy offline trên laptop GPU 6GB. Quy trình gồm SFT, distillation từ
+> DeepSeek, rồi GRPO (thưởng tính bằng cách chạy SQL).
 
-**Status:** Phase 0 (repo scaffolding). No results yet. Every number in this README will come
-from a real run, with the command to reproduce it.
+**Status:** Phase 5 (distillation). Results so far, Execution Accuracy:
+
+| Model | `dev_in_domain` (985, Spider DBs) | `test_ood` (420, new DBs) |
+| --- | --- | --- |
+| Qwen3.5-2B, no training | 49.9% | 38.1% |
+| SFT v1 (LoRA) | 70.8% | 50.0% |
+
+Details and how to reproduce: [docs/results/](docs/results/). Every number comes from a real
+run, with the command to reproduce it.
 
 ## Install
 
