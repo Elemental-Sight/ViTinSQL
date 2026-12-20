@@ -177,4 +177,12 @@
   - DeepSeek cost from the ledger, all off-peak: flash rephrase 103 calls $0.0051, v4-pro
     rephrase 430 calls $0.0698, v4-pro round trip 424 calls $0.0750. Total $0.1499 of $4.
   - `uv run ruff check .` clean; `uv run pytest`: 148 passed.
-- Next: owner review, then `vitinsql data ood-build` and the SFT v1 measurement on test_ood.
+- Owner review (2026-12-20): agreed with all 17 proposals; `quan_an-024-v1` also goes back to
+  the template question (7 replaced in total). Two sampled items the owner questioned were kept:
+  `ban_hang-009-v1` ("cạn kiệt" means out of stock now, as the gold SQL does) and
+  `ban_hang-034-v2` (a customer with only cancelled orders has not bought; no such customer
+  exists in `ban_hang`, so the gold result is the same under either reading).
+- `uv run vitinsql data ood-build`: `data/processed/test_ood.jsonl`, 420 questions on 210 gold
+  queries (ban_hang 72, quan_an 82, nhan_su 70, truong_hoc 104, thu_vien 92);
+  translation_method deepseek-v4-pro-rephrase 400, template 20.
+- Next: SFT v1 measurement on test_ood (Kaggle).

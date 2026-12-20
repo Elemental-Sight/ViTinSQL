@@ -4,12 +4,13 @@
 #   drop:         remove the item (a candidate id such as ood-ban_hang-001 removes both variants).
 #   notes:        shown next to the item in the review sheet.
 
-reviewed_by_owner: false
+reviewed_by_owner: true  # owner reviewed on 2026-12-20
 
 use_template:
   - ood-ban_hang-018-v2
   - ood-ban_hang-032-v2
   - ood-quan_an-017-v2
+  - ood-quan_an-024-v1
   - ood-truong_hoc-022-v1
   - ood-thu_vien-022-v1
   - ood-thu_vien-036-v1
@@ -23,7 +24,9 @@ notes:
   ood-truong_hoc-022-v1: "Claude: lệch nghĩa, hỏi 'trẻ tuổi nhất' trong khi đáp án là 'lớn tuổi nhất'."
   ood-thu_vien-022-v1: "Claude: lệch nghĩa, mất 'bao nhiêu trang'."
   ood-thu_vien-036-v1: "Claude: lệch nghĩa, hỏi bạn đọc mượn nhiều nhất thay vì thủ thư lập nhiều phiếu nhất."
-  ood-quan_an-024-v1: "Claude: hơi thiếu, không hỏi 'những bàn nào' (mã bàn) mà kết quả có. Đề xuất giữ; bạn quyết."
+  ood-quan_an-024-v1: "Claude: hơi thiếu, không hỏi 'những bàn nào' (mã bàn) mà kết quả có. Chủ dự án chọn dùng câu mẫu gốc."
+  ood-ban_hang-009-v1: "Chủ dự án: 'cạn kiệt' = đang hết sạch, khớp đáp án. Giữ."
+  ood-ban_hang-034-v2: "Chủ dự án: khách chỉ có đơn hủy chưa tính là đã mua; DB không có khách như vậy nên đáp án vẫn đúng. Giữ."
   ood-ban_hang-027-v2: "Claude: câu đúng ('đầu sách' = sản phẩm danh mục Sách); model kiểm tra làm sai. Giữ."
   ood-ban_hang-035-v1: "Claude: câu đúng ('hoàn tất' = Đã giao), khó hơn vì phải suy ra giá trị. Giữ."
   ood-ban_hang-035-v2: "Claude: câu đúng ('giao thành công' = Đã giao), khó hơn. Giữ."
