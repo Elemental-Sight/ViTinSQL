@@ -300,7 +300,7 @@ NHAN_SU = [
              tie_key="SELECT SUM(luong) AS tong FROM nhan_vien "
                      "GROUP BY ma_phong_ban ORDER BY tong DESC"),
     Template("ns_above_avg", "NESTED",
-             "SELECT ho_ten, luong FROM nhan_vien WHERE luong > (SELECT AVG(luong) FROM nhan_vien)",
+             "SELECT ho_ten FROM nhan_vien WHERE luong > (SELECT AVG(luong) FROM nhan_vien)",
              "Những ai có lương cao hơn mức lương trung bình của công ty?"),
     Template("ns_never_leave", "NESTED",
              "SELECT ho_ten FROM nhan_vien "

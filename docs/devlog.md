@@ -120,4 +120,31 @@
   SET_OP 9, NESTED 8, GROUP_HAVING 7, JOIN_ORDER 6, SIMPLE 6. 3 instances dropped as empty.
   Templates that were always empty or tied were replaced or removed.
   `uv run ruff check .` clean; `uv run pytest`: 128 passed.
-- Next: optional LLM rephrasing of the questions, then the owner's review of a sample.
+
+## Phase 4 (part 3): DeepSeek rephrasing and round-trip check
+- `llm/client.py`: DeepSeek client (OpenAI format, non-thinking mode) that writes every call to
+  `data/cost_ledger.jsonl` from the API's `usage` and refuses a call once the recorded spend would
+  reach `stop_at_usd`. Model ids and peak prices verified on 2026-12-20 on DeepSeek's pricing page
+  and stored in `configs/providers.yaml`; off-peak = half price. The owner raised the budget from
+  $2 to $4 (auto-stop $3.80).
+- `vitinsql data ood-rephrase`: the LLM rewrites each template question (2 variants per query,
+  each in a different style) from the template question and the gold SQL; the SQL is never
+  changed. A rewrite is rejected (template question kept) if it drops a slot value.
+- `vitinsql data ood-roundtrip`: `deepseek-v4-pro` writes SQL from schema + rewritten question;
+  the result is graded against the gold. Flags: `ok`, `ok_lenient` (gold columns plus extra
+  columns or duplicate rows), `review`. Flags only order the owner's review; nothing is dropped
+  for a model failure, which would bias `test_ood` towards questions LLMs find easy.
+- A first pass with `deepseek-flash` (100 questions) changed little and once turned "which
+  category" into "which dish"; it was set aside and `deepseek-v4-pro` used instead.
+- The round trip exposed a template error (`ns_above_avg` returned salaries the question did not
+  ask for); the SQL was fixed and checks re-graded from the stored model SQL, no new calls.
+- Measured (2026-12-20, all calls off-peak), from the ledger:
+  - flash rephrase: 103 calls, $0.0051; v4-pro rephrase: 234 calls, $0.0358;
+    v4-pro round trip: 228 calls, $0.0348. Total $0.0756 of $4.
+  - 224 questions (112 queries x 2): 216 rewrites accepted, 8 kept the template question.
+  - Round trip: ok 159, ok_lenient 53, review 12. Of the 12, Claude reads 3 as real meaning
+    drift, 1 as borderline, 8 as fine questions the checking model got wrong (5 of them T-SQL
+    `N'...'` literals, invalid in SQLite).
+  - `uv run ruff check .` clean; `uv run pytest`: 141 passed.
+- Next: the owner reviews `data/processed/test_ood_review.md` (12 flagged + 30 random), then
+  the final `test_ood` file is built.

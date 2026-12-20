@@ -210,3 +210,30 @@ def test_retry_rejected_asks_again(tmp_path: Path) -> None:
     rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
     assert stats["accepted"] == 1 and len(rows) == 1
     assert rows[0]["rephrase_status"] == "accepted"
+
+
+def test_roundtrip_rechecks_changed_questions(tmp_path: Path) -> None:
+    import sqlite3
+
+    from vitinsql.generate.roundtrip import roundtrip_file
+
+    db_dir = tmp_path / "dbs" / "x"
+    db_dir.mkdir(parents=True)
+    con = sqlite3.connect(db_dir / "x.sqlite")
+    con.execute("CREATE TABLE k (ho_ten TEXT, tp TEXT)")
+    con.execute("INSERT INTO k VALUES ('An', 'Huế')")
+    con.commit()
+    con.close()
+    inp, out = tmp_path / "in.jsonl", tmp_path / "out.jsonl"
+    _write_items(inp, 1)
+    send, calls = _fake("```sql\nSELECT ho_ten FROM k WHERE tp = 'Huế'\n```")
+    client = DeepSeekClient(_cfg(), ledger=CostLedger(tmp_path / "l.jsonl"), transport=send)
+    roundtrip_file(inp, out, tmp_path / "dbs", client)
+    roundtrip_file(inp, out, tmp_path / "dbs", client)  # unchanged: no new call
+    assert len(calls) == 1
+    row = json.loads(inp.read_text(encoding="utf-8"))
+    row["question_vi"] = "Ai ở Huế?"
+    inp.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
+    roundtrip_file(inp, out, tmp_path / "dbs", client)
+    rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
+    assert len(calls) == 2 and [r["question_vi"] for r in rows] == ["Ai ở Huế?"]

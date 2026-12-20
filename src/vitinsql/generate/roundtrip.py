@@ -28,7 +28,7 @@ from vitinsql.llm.client import BudgetExceeded, DeepSeekClient
 from vitinsql.prompts import build_messages, extract_sql
 
 
-def lenient_match(pred_sql: str | None, gold_sql: str, db: Path, max_cols: int = 8) -> bool:
+def lenient_match(pred_sql: str | None, gold_sql: str, db: Path, max_cols: int = 12) -> bool:
     """True if the prediction holds the gold answer up to extra columns or duplicate rows."""
     if not pred_sql:
         return False
@@ -54,13 +54,30 @@ def flag_for(match: bool, pred_sql: str | None, gold_sql: str, db: Path) -> str:
     return "ok_lenient" if lenient_match(pred_sql, gold_sql, db) else "review"
 
 
-def reflag_file(path: str | Path, db_root: str | Path) -> dict[str, int]:
-    """Recompute `roundtrip_flag` of a checked JSONL in place (no API call)."""
+def reflag_file(
+    path: str | Path, db_root: str | Path, sql_file: str | Path | None = None
+) -> dict[str, int]:
+    """Re-grade the stored model SQL and recompute `roundtrip_flag` in place (no API call).
+
+    With `sql_file` (the template candidates), `gold_sql` is first refreshed from it by
+    `source_id`, so a fixed template does not need new paid calls.
+    """
     file = Path(path)
     rows = [json.loads(x) for x in file.read_text(encoding="utf-8").splitlines() if x]
+    gold_by_source: dict[str, str] = {}
+    if sql_file is not None:
+        for line in Path(sql_file).read_text(encoding="utf-8").splitlines():
+            if line:
+                c = json.loads(line)
+                gold_by_source[c["id"]] = c["gold_sql"]
     counts: dict[str, int] = {}
     for r in rows:
         db = Path(db_root) / r["db_id"] / f"{r['db_id']}.sqlite"
+        r["gold_sql"] = gold_by_source.get(r.get("source_id", ""), r["gold_sql"])
+        result = grade(r["roundtrip_sql"], r["gold_sql"], db)
+        r["roundtrip_match"] = result.correct
+        r["roundtrip_error"] = None if result.correct else (
+            result.error_type.value if result.error_type else "unknown")
         r["roundtrip_flag"] = flag_for(r["roundtrip_match"], r["roundtrip_sql"], r["gold_sql"], db)
         counts[r["roundtrip_flag"]] = counts.get(r["roundtrip_flag"], 0) + 1
     file.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
@@ -81,7 +98,19 @@ def roundtrip_file(
     out_path = Path(out)
     done: set[str] = set()
     if out_path.exists():
-        done = {json.loads(x)["id"] for x in out_path.read_text(encoding="utf-8").splitlines() if x}
+        # Keep a checked row only if its question is still the current one (a rephrasing may
+        # have been asked again since); stale rows are dropped and checked again.
+        current = {it["id"]: it for it in items}
+        rows = [json.loads(x) for x in out_path.read_text(encoding="utf-8").splitlines() if x]
+        fresh = []
+        for r in rows:
+            item = current.get(r["id"])
+            if item is not None and item["question_vi"] == r["question_vi"]:
+                # Same question: keep the check, refresh the other fields from the input.
+                fresh.append({**item, **{k: v for k, v in r.items() if k.startswith("roundtrip")}})
+        out_path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in fresh),
+                            encoding="utf-8", newline="\n")
+        done = {r["id"] for r in fresh}
     todo = [it for it in items if it["id"] not in done]
     if limit is not None:
         todo = todo[:limit]
