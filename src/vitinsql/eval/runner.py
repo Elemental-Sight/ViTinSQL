@@ -109,6 +109,23 @@ class EvalReport:
         return "\n".join(lines)
 
 
+def regrade_report(path: str | Path, db_root: str | Path, timeout_s: float = 5.0) -> EvalReport:
+    """Grade the SQL stored in a saved report again (e.g. after a grader change), no model run."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    report = EvalReport(model=data["model"])
+    for r in data["results"]:
+        db = Path(db_root) / r["db_id"] / f"{r['db_id']}.sqlite"
+        g = grade(r["pred_sql"], r["gold_sql"], db, timeout_s=timeout_s)
+        report.results.append(
+            SampleResult(
+                **{**r, "correct": g.correct,
+                   "error_type": g.error_type.value if g.error_type else None,
+                   "error_message": g.error_message}
+            )
+        )
+    return report
+
+
 def run_eval(
     samples: Sequence[Sample],
     predict: Predictor,

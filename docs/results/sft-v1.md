@@ -2,46 +2,52 @@
 
 Đo trên `dev_in_domain` (985 câu), greedy, không thinking, cùng mã đánh giá với baseline.
 
-**EX = 671 / 985 = 68,1%** (baseline chưa huấn luyện: 464 / 985 = 47,1%, tăng 21,0 điểm).
+**EX = 697 / 985 = 70,8%** (baseline chưa huấn luyện: 492 / 985 = 49,9%, tăng 20,9 điểm).
 
-So từng câu với baseline: 264 câu sai thành đúng, 57 câu đúng thành sai.
+Bộ chấm bỏ qua thứ tự cột (từ 20/12/2026, giống bộ chấm chính thức của Spider; chấm lại bằng
+`vitinsql regrade`, không chạy lại model). Theo cách chấm cũ: SFT 671 / 985 = 68,1%, baseline
+464 / 985 = 47,1%.
+
+So từng câu với baseline: 264 câu chỉ SFT đúng, 59 câu chỉ baseline đúng.
 
 ## Theo lớp SQL
 
 | Lớp | SFT đúng/tổng | SFT | Baseline | Chênh |
 | --- | --- | --- | --- | --- |
-| AGG_ONLY | 156 / 176 | 88,6% | 70,5% | +18,2 |
-| ORDER_LIMIT | 79 / 95 | 83,2% | 46,3% | +36,8 |
-| SELECT_WHERE | 84 / 105 | 80,0% | 60,0% | +20,0 |
-| SIMPLE | 25 / 37 | 67,6% | 43,2% | +24,3 |
-| GROUP_BY | 116 / 186 | 62,4% | 34,9% | +27,4 |
-| JOIN | 82 / 142 | 57,7% | 50,7% | +7,0 |
-| GROUP_HAVING | 35 / 63 | 55,6% | 46,0% | +9,5 |
+| AGG_ONLY | 156 / 176 | 88,6% | 72,2% | +16,5 |
+| ORDER_LIMIT | 81 / 95 | 85,3% | 47,4% | +37,9 |
+| SELECT_WHERE | 88 / 105 | 83,8% | 61,9% | +21,9 |
+| SIMPLE | 27 / 37 | 73,0% | 43,2% | +29,7 |
+| GROUP_BY | 129 / 186 | 69,4% | 46,2% | +23,1 |
+| JOIN | 84 / 142 | 59,2% | 51,4% | +7,7 |
+| GROUP_HAVING | 37 / 63 | 58,7% | 46,0% | +12,7 |
 | JOIN_ORDER | 17 / 31 | 54,8% | 25,8% | +29,0 |
-| SET_OP | 37 / 71 | 52,1% | 18,3% | +33,8 |
+| SET_OP | 38 / 71 | 53,5% | 18,3% | +35,2 |
 | NESTED | 40 / 79 | 50,6% | 38,0% | +12,7 |
 
-## Loại lỗi (314 câu sai, baseline: 521)
+## Loại lỗi (288 câu sai, baseline: 493)
 
 | Loại | SFT | Baseline |
 | --- | --- | --- |
-| wrong_result | 198 | 309 |
-| no_such_column | 78 | 125 |
+| wrong_result | 172 | 281 |
+| no_such_column | 78 | 124 |
 | empty_output | 29 | 51 |
 | other_error | 4 | 12 |
 | syntax_error | 4 | 5 |
 | no_such_table | 1 | 19 |
+| timeout | 0 | 1 |
 
 ## Theo database
 
-Thấp nhất: `pets_1` 15/40 (38%, **giảm** so với baseline 48%), `world_1` 50/116 (43%), `car_1` 41/92 (45%).
-Cao nhất: `poker_player` 39/40 (98%), `singer` 27/30 (90%), `orchestra` 32/36 (89%).
+Thấp nhất: `pets_1` 16/40 (40%, **giảm** so với baseline 25/40 = 63%), `car_1` 41/92 (45%),
+`world_1` 55/116 (47%).
+Cao nhất: `concert_singer` 42/43 (98%), `poker_player` 39/40 (98%), `singer` 29/30 (97%).
 
 ## Điều cần nhớ khi đọc
 
 - Tập đánh giá là các database Spider dev, còn câu hỏi đi theo cặp diễn đạt lại, nên sai số do ngẫu nhiên không nhỏ.
 - Đây là một lần chạy duy nhất, chưa có lần lặp với seed khác.
-- Chưa đo trên `test_ood` (database tự tạo, chưa có câu hỏi).
+- Kết quả trên database ngoài Spider: `test-ood-sft-v1.md`.
 
 ## Huấn luyện
 
@@ -57,4 +63,6 @@ Lấy từ log của notebook trên Kaggle (T4):
 
 `notebooks/02_sft.ipynb` trên Kaggle (T4) với `SMOKE = False`, cấu hình `configs/sft.yaml`
 (LoRA r=16 trên q/k/v/o/gate/up/down, 2 epoch, `max_seq_length` 3072). Cả notebook chạy
-14.943,5 giây (cài đặt, huấn luyện, đánh giá, lưu adapter). Báo cáo từng câu: `sft-v1.json`.
+14.943,5 giây (cài đặt, huấn luyện, đánh giá, lưu adapter). Chấm lại báo cáo đã lưu:
+`uv run vitinsql regrade --report docs/results/sft-v1.json --db-root data/spider/spider_data/database`.
+Báo cáo từng câu: `sft-v1.json`.

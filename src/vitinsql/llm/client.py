@@ -1,9 +1,11 @@
-"""DeepSeek chat client with a hard budget, driven by `configs/providers.yaml`.
+"""Chat client (DeepSeek, OpenAI) with a hard budget per provider.
 
-Every call is written to a JSONL ledger (`data/cost_ledger.jsonl`) with the token counts the API
-reports in `usage` and the dollar cost computed from the configured prices. Before each call the
-client sums the ledger and refuses to go on once `stop_at_usd` would be crossed, so the project
-budget holds even across separate runs.
+Endpoints and public token prices live in `configs/providers.yaml`. The budget amounts live in
+`configs/budget.local.yaml`, a local file that is never committed; without it no paid call is
+made. Every call is written to a JSONL ledger (`data/cost_ledger.jsonl`, also local) with the
+provider, the token counts the API reports in `usage` and the dollar cost computed from the
+prices. Before each call the client sums that provider's ledger entries and refuses to go on once
+its `stop_at_usd` would be crossed, so each budget holds even across separate runs.
 
 The API key is read from the environment (or `.env`) inside this module and is never logged,
 printed or stored.
@@ -31,8 +33,11 @@ class Price(BaseModel):
 
 
 class DeepSeekConfig(BaseModel):
+    """Settings of one paid provider (the name is historical: OpenAI uses it too)."""
+
     model_config = ConfigDict(extra="forbid")
 
+    provider: str = "deepseek"  # ledger key: each provider has its own budget
     base_url: str
     api_key_env: str
     models: dict[str, str]
@@ -40,8 +45,13 @@ class DeepSeekConfig(BaseModel):
     offpeak_discount: float = 1.0
     peak_hours_utc: list[tuple[int, int]] = []
     rate_limit_rps: float | None = None
-    budget_usd: float
-    stop_at_usd: float
+    budget_usd: float | None = None  # from configs/budget.local.yaml (not committed)
+    stop_at_usd: float | None = None
+    # Request shape, which differs per provider: extra JSON fields (e.g. thinking off), the name
+    # of the output-length parameter, and whether `temperature` may be sent at all.
+    extra_body: dict[str, Any] | None = None
+    max_tokens_param: str = "max_tokens"
+    send_temperature: bool = True
 
     def model_id(self, name: str) -> str:
         """Accept an alias from `models` (e.g. `flash`) or a model id with a price."""
@@ -51,9 +61,33 @@ class DeepSeekConfig(BaseModel):
         return model
 
 
-def load_deepseek_config(path: str | Path = "configs/providers.yaml") -> DeepSeekConfig:
+PAID_PROVIDERS = ("deepseek", "openai")
+BUDGET_KEYS = ("budget_usd", "stop_at_usd")
+
+
+def load_provider_config(
+    provider: str = "deepseek",
+    path: str | Path = "configs/providers.yaml",
+    budget_path: str | Path | None = None,
+) -> DeepSeekConfig:
+    """Provider settings, with the budget read from a local file next to `path`.
+
+    `budget_path` defaults to `budget.local.yaml` in the same folder. A missing file or provider
+    entry leaves the budget unset, and the client then refuses every paid call.
+    """
+    if provider not in PAID_PROVIDERS:
+        raise ValueError(f"unknown provider '{provider}', expected one of {PAID_PROVIDERS}")
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    return DeepSeekConfig(**raw["deepseek"])
+    settings = dict(raw[provider])
+    budget_file = Path(budget_path) if budget_path else Path(path).with_name("budget.local.yaml")
+    if budget_file.exists():
+        local = (yaml.safe_load(budget_file.read_text(encoding="utf-8")) or {}).get(provider) or {}
+        settings.update({k: local[k] for k in BUDGET_KEYS if k in local})
+    return DeepSeekConfig(provider=provider, **settings)
+
+
+def load_deepseek_config(path: str | Path = "configs/providers.yaml") -> DeepSeekConfig:
+    return load_provider_config("deepseek", path)
 
 
 class BudgetExceeded(RuntimeError):
@@ -85,19 +119,32 @@ class CostLedger:
     def __init__(self, path: str | Path = "data/cost_ledger.jsonl") -> None:
         self.path = Path(path)
 
-    def spent(self) -> float:
+    def spent(self, provider: str | None = None) -> float:
+        """Total recorded spend, or only one provider's (entries without one are DeepSeek)."""
         if not self.path.exists():
             return 0.0
         total = 0.0
         for line in self.path.read_text(encoding="utf-8").splitlines():
             if line.strip():
-                total += float(json.loads(line)["cost_usd"])
+                entry = json.loads(line)
+                if provider is None or entry.get("provider", "deepseek") == provider:
+                    total += float(entry["cost_usd"])
         return total
 
     def record(self, entry: dict[str, Any]) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8", newline="\n") as f:
             f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def flatten_usage(usage: dict[str, Any]) -> dict[str, int]:
+    """Top-level token counts, plus OpenAI's nested cached-prompt count under DeepSeek's name."""
+    flat = {k: v for k, v in usage.items() if isinstance(v, int)}
+    details = usage.get("prompt_tokens_details") or {}
+    cached = details.get("cached_tokens") if isinstance(details, dict) else None
+    if isinstance(cached, int) and "prompt_cache_hit_tokens" not in flat:
+        flat["prompt_cache_hit_tokens"] = cached
+    return flat
 
 
 # transport(model, messages, max_tokens, temperature) -> (text, usage)
@@ -108,7 +155,7 @@ def _openai_transport(cfg: DeepSeekConfig) -> Transport:
     from dotenv import load_dotenv
     from openai import OpenAI
 
-    load_dotenv()
+    load_dotenv(".env")
     key = os.environ.get(cfg.api_key_env)
     if not key:
         raise RuntimeError(f"{cfg.api_key_env} is not set (put it in .env, never in code)")
@@ -116,17 +163,17 @@ def _openai_transport(cfg: DeepSeekConfig) -> Transport:
 
     def send(model: str, messages: list[dict[str, str]], max_tokens: int,
              temperature: float) -> tuple[str, dict[str, int]]:
+        kwargs: dict[str, Any] = {cfg.max_tokens_param: max_tokens}
+        if cfg.send_temperature:
+            kwargs["temperature"] = temperature
         resp = client.chat.completions.create(
             model=model,
             messages=messages,  # type: ignore[arg-type]
-            max_tokens=max_tokens,
-            temperature=temperature,
-            # Non-thinking mode: no paid reasoning tokens (DeepSeek docs, thinking_mode guide).
-            extra_body={"thinking": {"type": "disabled"}},
+            extra_body=cfg.extra_body,
+            **kwargs,
         )
         usage = resp.usage.model_dump() if resp.usage else {}
-        flat = {k: v for k, v in usage.items() if isinstance(v, int)}
-        return resp.choices[0].message.content or "", flat
+        return resp.choices[0].message.content or "", flatten_usage(usage)
 
     return send
 
@@ -156,9 +203,13 @@ class DeepSeekClient:
         max_tokens: int = 256,
         temperature: float = 0.7,
     ) -> str:
-        spent = self.ledger.spent()
+        spent = self.ledger.spent(self.cfg.provider)
         price = self.cfg.pricing[self.model]
         worst_case = max_tokens * price.output / 1_000_000  # output alone, peak price
+        if self.cfg.stop_at_usd is None:
+            raise BudgetExceeded(
+                f"no budget set for {self.cfg.provider}: add it to configs/budget.local.yaml"
+            )
         if spent + worst_case >= self.cfg.stop_at_usd:
             raise BudgetExceeded(
                 f"recorded spend ${spent:.4f} is at the stop line ${self.cfg.stop_at_usd:.2f}"
@@ -172,13 +223,15 @@ class DeepSeekClient:
         self.run_cost += cost
         self.ledger.record({
             "time_utc": now.astimezone(UTC).isoformat(timespec="seconds"),
-            "provider": "deepseek",
+            "provider": self.cfg.provider,
             "model": self.model,
             "purpose": purpose,
             "peak": peak,
             "prompt_tokens": usage.get("prompt_tokens", 0),
             "prompt_cache_hit_tokens": usage.get("prompt_cache_hit_tokens", 0),
-            "prompt_cache_miss_tokens": usage.get("prompt_cache_miss_tokens", 0),
+            "prompt_cache_miss_tokens": usage.get(
+                "prompt_cache_miss_tokens",
+                usage.get("prompt_tokens", 0) - usage.get("prompt_cache_hit_tokens", 0)),
             "completion_tokens": usage.get("completion_tokens", 0),
             "cost_usd": round(cost, 8),
         })

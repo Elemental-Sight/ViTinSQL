@@ -61,7 +61,8 @@ def grade(
         kind = _EXEC_ERRORS.get(pred.error_type or "", ErrorType.OTHER_ERROR)
         return GradeResult(False, kind, pred.error_message)
 
-    if results_match(pred.rows, gold.rows, ordered=has_order_by(gold_sql)):
+    if results_match(pred.rows, gold.rows, ordered=has_order_by(gold_sql),
+                     column_order_matters=False):
         return GradeResult(True)
     if not pred.rows and gold.rows:
         return GradeResult(False, ErrorType.EMPTY_OUTPUT)

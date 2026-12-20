@@ -11,6 +11,16 @@ use_template:
   - ood-ban_hang-032-v2
   - ood-quan_an-017-v2
   - ood-quan_an-024-v1
+  # Second, independent check with gpt-6-luna (OpenAI), owner agreed on 2026-12-20:
+  - ood-ban_hang-009-v1
+  - ood-ban_hang-013-v2
+  - ood-quan_an-033-v1
+  - ood-nhan_su-035-v1
+  - ood-truong_hoc-026-v2
+  - ood-truong_hoc-037-v1
+  - ood-truong_hoc-041-v1
+  - ood-thu_vien-015-v2
+  - ood-thu_vien-030-v2
   - ood-truong_hoc-022-v1
   - ood-thu_vien-022-v1
   - ood-thu_vien-036-v1
@@ -25,7 +35,17 @@ notes:
   ood-thu_vien-022-v1: "Claude: lệch nghĩa, mất 'bao nhiêu trang'."
   ood-thu_vien-036-v1: "Claude: lệch nghĩa, hỏi bạn đọc mượn nhiều nhất thay vì thủ thư lập nhiều phiếu nhất."
   ood-quan_an-024-v1: "Claude: hơi thiếu, không hỏi 'những bàn nào' (mã bàn) mà kết quả có. Chủ dự án chọn dùng câu mẫu gốc."
-  ood-ban_hang-009-v1: "Chủ dự án: 'cạn kiệt' = đang hết sạch, khớp đáp án. Giữ."
+  ood-ban_hang-009-v1: "Lần 1 giữ ('cạn kiệt' = hết sạch). GPT đọc thành tồn kho <= 10: mập mờ, dùng câu mẫu gốc."
+  ood-ban_hang-013-v2: "GPT: 'mấy món đó' không rõ là món nào. Dùng câu mẫu gốc."
+  ood-quan_an-033-v1: "GPT: 'mặt bằng chung' không nói là trung bình của món chính. Dùng câu mẫu gốc."
+  ood-nhan_su-035-v1: "GPT: 'có tên trong hồ sơ nghỉ phép' khó hiểu (GPT lấy quản lý của người nghỉ). Dùng câu mẫu gốc."
+  ood-truong_hoc-026-v2: "GPT: 'ai dạy' khác 'giảng viên thuộc khoa'. Dùng câu mẫu gốc."
+  ood-truong_hoc-037-v1: "GPT: câu viết lại mất 'được bao nhiêu điểm'. Dùng câu mẫu gốc."
+  ood-truong_hoc-041-v1: "GPT: câu viết lại mất 'bao nhiêu lượt'. Dùng câu mẫu gốc."
+  ood-thu_vien-015-v2: "GPT: 'bao nhiêu cuốn' (số bản) khác 'đầu sách'. Dùng câu mẫu gốc."
+  ood-thu_vien-030-v2: "GPT: câu viết lại mất 'đó là sách gì'. Dùng câu mẫu gốc."
+  ood-ban_hang-010-v1: "GPT đoán giá trị 'Đã giao thành công'; câu hỏi đúng. Giữ."
+  ood-ban_hang-032-v1: "GPT đoán giá trị 'Đã giao thành công'; câu hỏi đúng. Giữ."
   ood-ban_hang-034-v2: "Chủ dự án: khách chỉ có đơn hủy chưa tính là đã mua; DB không có khách như vậy nên đáp án vẫn đúng. Giữ."
   ood-ban_hang-027-v2: "Claude: câu đúng ('đầu sách' = sản phẩm danh mục Sách); model kiểm tra làm sai. Giữ."
   ood-ban_hang-035-v1: "Claude: câu đúng ('hoàn tất' = Đã giao), khó hơn vì phải suy ra giá trị. Giữ."

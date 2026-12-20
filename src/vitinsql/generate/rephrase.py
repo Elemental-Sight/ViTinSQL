@@ -141,5 +141,5 @@ def rephrase_file(
     stats["remaining"] = len(jobs) - len(done & {f"{i['id']}-v{k}" for i, k in jobs})
     stats["remaining"] -= stats["processed"]
     stats["run_cost_usd"] = client.run_cost
-    stats["total_spent_usd"] = client.ledger.spent()
+    stats["total_spent_usd"] = client.ledger.spent(client.cfg.provider)
     return stats

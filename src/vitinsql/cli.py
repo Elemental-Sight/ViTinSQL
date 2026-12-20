@@ -126,7 +126,7 @@ def data_ood_rephrase(
     typer.echo(f"processed {stats['processed']}, accepted {stats['accepted']}, "
                f"rejected {stats['rejected']}, remaining {stats['remaining']}")
     typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
-               f"total recorded ${stats['total_spent_usd']:.6f} (stop at ${cfg.stop_at_usd:.2f})")
+               f"total recorded ${stats['total_spent_usd']:.6f}")
     if stats["stopped"]:
         typer.echo(f"stopped: {stats['stopped']}", err=True)
     typer.echo(f"Written to {out}")
@@ -146,6 +146,9 @@ def data_ood_roundtrip(
         "data/custom_dbs"
     ),
     model: Annotated[str, typer.Option(help="Alias or id from configs/providers.yaml.")] = "pro",
+    provider: Annotated[
+        str, typer.Option(help="deepseek, or openai for an independent check.")
+    ] = "deepseek",
     config: Annotated[Path, typer.Option(help="Provider settings.")] = Path(
         "configs/providers.yaml"
     ),
@@ -155,18 +158,18 @@ def data_ood_roundtrip(
 ) -> None:
     """Flag rephrased questions a strong model cannot turn back into the gold result (paid)."""
     from vitinsql.generate.roundtrip import roundtrip_file
-    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_deepseek_config
+    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_provider_config
 
     if limit is None and not all_:
         typer.echo("Give --limit N (try 100 first) or --all.", err=True)
         raise typer.Exit(code=2)
-    cfg = load_deepseek_config(config)
+    cfg = load_provider_config(provider, config)
     client = DeepSeekClient(cfg, model=model, ledger=CostLedger(ledger))
     stats = roundtrip_file(inp, out, db_root, client, limit=None if all_ else limit)
     typer.echo(f"processed {stats['processed']}, match {stats['match']}, "
                f"mismatch {stats['by_error']}, remaining {stats['remaining']}")
     typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
-               f"total recorded ${stats['total_spent_usd']:.6f} (stop at ${cfg.stop_at_usd:.2f})")
+               f"total recorded ${stats['total_spent_usd']:.6f}")
     if stats["stopped"]:
         typer.echo(f"stopped: {stats['stopped']}", err=True)
     typer.echo(f"Written to {out}")
@@ -248,6 +251,26 @@ def eval_cmd(
     typer.echo(report.to_markdown())
     if out is not None:
         report.save_json(out)
+        typer.echo(f"Report written to {out}")
+
+
+@app.command("regrade")
+def regrade_cmd(
+    report: Annotated[Path, typer.Option(help="Saved report JSON (EvalReport.save_json).")],
+    db_root: Annotated[Path, typer.Option(help="Folder holding <db_id>/<db_id>.sqlite.")],
+    out: Annotated[Path | None, typer.Option(help="Write the new report here.")] = None,
+    timeout: Annotated[float, typer.Option(help="Seconds allowed per SQL statement.")] = 5.0,
+) -> None:
+    """Grade the SQL stored in a report again with the current grader (no model run)."""
+    import json
+
+    from vitinsql.eval import regrade_report
+
+    before = json.loads(report.read_text(encoding="utf-8"))["n_correct"]
+    new = regrade_report(report, db_root, timeout_s=timeout)
+    typer.echo(f"{new.model}: {before} -> {new.n_correct} / {new.n} ({new.ex:.1%})")
+    if out is not None:
+        new.save_json(out)
         typer.echo(f"Report written to {out}")
 
 

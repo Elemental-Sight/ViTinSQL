@@ -1,6 +1,8 @@
 # Provider settings. Model names, prices and rate limits change often:
 # verify against the official docs before use. null = not yet verified.
-# Prices are USD per 1M tokens.
+# Prices are public list prices, USD per 1M tokens. Budgets are NOT here: each paid provider needs
+# `budget_usd` and `stop_at_usd` in configs/budget.local.yaml (local only, git-ignored), else no
+# paid call is made.
 
 deepseek:
   base_url: https://api.deepseek.com
@@ -27,8 +29,30 @@ deepseek:
     - [1, 4]
     - [6, 10]
   rate_limit_rps: null
-  budget_usd: 4.00   # owner raised it from $2 on 2026-12-20
-  stop_at_usd: 3.80
+  # Non-thinking mode: no paid reasoning tokens (DeepSeek docs, thinking_mode guide).
+  extra_body:
+    thinking:
+      type: disabled
+
+# Used only to CHECK test_ood questions (independent of DeepSeek), never to make training data.
+openai:
+  base_url: https://api.openai.com/v1
+  api_key_env: OPENAI_API_KEY
+  # Verified 2026-12-20 on https://developers.openai.com/api/docs/pricing (standard tier,
+  # context up to 272K). gpt-6-luna: "most efficient model for focused, high-volume tasks".
+  models:
+    luna: gpt-6-luna
+  pricing:
+    gpt-6-luna:
+      input_cache_hit: 0.01
+      input_cache_miss: 0.10
+      output: 0.50
+  # Reasoning model: effort `none` (no reasoning tokens); it takes max_completion_tokens and the
+  # default temperature only.
+  extra_body:
+    reasoning_effort: none
+  max_tokens_param: max_completion_tokens
+  send_temperature: false
 
 groq:
   base_url: https://api.groq.com/openai/v1

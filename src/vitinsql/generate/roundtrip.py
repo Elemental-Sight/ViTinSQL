@@ -152,5 +152,5 @@ def roundtrip_file(
                 stats["by_error"][error] = stats["by_error"].get(error, 0) + 1
     stats["remaining"] = len(items) - len(done) - stats["processed"]
     stats["run_cost_usd"] = client.run_cost
-    stats["total_spent_usd"] = client.ledger.spent()
+    stats["total_spent_usd"] = client.ledger.spent(client.cfg.provider)
     return stats

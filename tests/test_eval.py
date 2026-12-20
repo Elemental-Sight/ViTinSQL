@@ -64,6 +64,42 @@ def test_numbers_compared_by_value_and_null_only_equals_null() -> None:
 
 def test_column_count_must_match() -> None:
     assert not results_match([(1, 2)], [(1,)], ordered=False)
+    assert not results_match([(1, 2)], [(1,)], ordered=False, column_order_matters=False)
+
+
+def test_column_order_ignored_only_when_asked() -> None:
+    gold = [("Hà Nội", 3), ("Huế", 1)]
+    swapped = [(1, "Huế"), (3, "Hà Nội")]
+    assert not results_match(swapped, gold, ordered=False)  # strict default (data checks)
+    assert results_match(swapped, gold, ordered=False, column_order_matters=False)
+    # Ordered: the row order must still match after reordering the columns.
+    assert results_match([(3, "Hà Nội"), (1, "Huế")], gold, ordered=True,
+                         column_order_matters=False)
+    assert not results_match(swapped, gold, ordered=True, column_order_matters=False)
+
+
+def test_column_reordering_must_keep_rows_together() -> None:
+    # Each column alone matches a gold column, but the rows are paired differently.
+    gold = [(1, "a"), (2, "b")]
+    assert not results_match([("b", 1), ("a", 2)], gold, ordered=False,
+                             column_order_matters=False)
+    # Two columns with the same values: backtracking must try the other assignment.
+    gold = [(1, 1, "x"), (2, 2, "y")]
+    assert results_match([("x", 1, 1), ("y", 2, 2)], gold, ordered=False,
+                         column_order_matters=False)
+    # Duplicate rows still count.
+    assert not results_match([(1, "a"), (1, "a")], [("a", 1)], ordered=False,
+                             column_order_matters=False)
+
+
+def test_grader_ignores_column_order(tmp_path: Path) -> None:
+    db = tmp_path / "c.sqlite"
+    with sqlite3.connect(db) as con:
+        con.execute("CREATE TABLE k (city TEXT)")
+        con.executemany("INSERT INTO k VALUES (?)", [("A",), ("A",), ("B",)])
+    gold = "SELECT city, COUNT(*) FROM k GROUP BY city"
+    assert grade("SELECT COUNT(*), city FROM k GROUP BY city", gold, db).correct
+    assert not grade("SELECT COUNT(*), COUNT(*) FROM k GROUP BY city", gold, db).correct
 
 
 @pytest.mark.parametrize(
