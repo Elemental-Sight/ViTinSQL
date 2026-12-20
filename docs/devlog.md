@@ -185,4 +185,14 @@
 - `uv run vitinsql data ood-build`: `data/processed/test_ood.jsonl`, 420 questions on 210 gold
   queries (ban_hang 72, quan_an 82, nhan_su 70, truong_hoc 104, thu_vien 92);
   translation_method deepseek-v4-pro-rephrase 400, template 20.
-- Next: SFT v1 measurement on test_ood (Kaggle).
+- SFT v1 on test_ood (`notebooks/03_eval_ood.ipynb`, Kaggle T4, 2026-12-20): SFT v1 190/420 =
+  45.2%, base Qwen3.5-2B 158/420 = 37.6% (dev: 68.1% vs 47.1%). SFT loses to the base on JOIN
+  (32.9% vs 51.2%) and GROUP_BY (20.0% vs 30.0%); 21 SFT answers are wrong only by column
+  order (Spider's `SELECT COUNT(*), x` habit; 211/420 = 50.2% if column order were ignored, not
+  used as the headline). Details: `docs/results/test-ood-sft-v1.md`.
+- Bug found on the way: the first run gave SFT 8.8%. Qwen3.5's config eos is <|endoftext|>,
+  the SFT answer ends with <|im_end|>, so the reloaded adapter never stopped and the extractor
+  took the last, truncated block. Same 100 dev questions: 63 right when graded right after
+  training, 15 after reloading. `make_hf_generate` now stops on both tokens; base and earlier
+  dev numbers were unaffected (no format errors).
+- Next: Phase 5 (GRPO).
