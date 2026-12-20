@@ -67,6 +67,29 @@ def data_custom_dbs(
         typer.echo(f"{name}: {path}  " + ", ".join(f"{k}={v}" for k, v in counts.items()))
 
 
+@data_app.command("ood-sql")
+def data_ood_sql(
+    db_root: Annotated[Path, typer.Option(help="Folder of the custom databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    out: Annotated[Path, typer.Option(help="JSONL file to write.")] = Path(
+        "data/processed/test_ood_sql.jsonl"
+    ),
+    seed: Annotated[int, typer.Option(help="Seed for picking slot values.")] = 0,
+    per_template: Annotated[int, typer.Option(help="Max instances per template.")] = 3,
+    max_rows: Annotated[int, typer.Option(help="Drop queries returning more rows.")] = 30,
+) -> None:
+    """Build test_ood candidates from hand-written SQL templates (no LLM, gold SQL by design)."""
+    from vitinsql.generate.ood_sql import build_ood_sql
+
+    stats = build_ood_sql(db_root, out, seed=seed, per_template=per_template, max_rows=max_rows)
+    by_db = ", ".join(f"{k}={v}" for k, v in stats["by_db"].items())
+    typer.echo(f"kept {stats['total']}: {by_db}")
+    typer.echo("by sql_class: " + ", ".join(f"{k}={v}" for k, v in stats["by_sql_class"].items()))
+    typer.echo(f"dropped: {stats['dropped']}")
+    typer.echo(f"Written to {out}")
+
+
 @app.command("eval")
 def eval_cmd(
     model: Annotated[

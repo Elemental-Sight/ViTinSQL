@@ -105,6 +105,19 @@
   - `quan_an`: chi_nhanh 4, mon_an 20, ban 32, hoa_don 250, chi_tiet_hoa_don 759.
   - `nhan_su`: phong_ban 5, chuc_vu 5, nhan_vien 50, nghi_phep 40.
   - `uv run ruff check .` clean; `uv run pytest`: 120 passed.
-- Not done yet: the `test_ood` questions. They need DeepSeek (model id and prices still to be
-  verified in `configs/providers.yaml`) and the owner's review. Eval data is never used to train.
-- Status: in progress. API cost: $0.
+- Status: done. API cost: $0.
+
+## Phase 4 (part 2): test_ood gold SQL from templates
+- Decision with the owner: the gold SQL must not come from an LLM. `generate/ood_templates.py`
+  holds hand-written templates per database (SQL with `{slot}` holes plus a plain Vietnamese
+  question); `generate/ood_sql.py` fills the slots from real values, runs each query and keeps it
+  only if it returns 1 to 30 rows and, for `ORDER BY ... LIMIT k`, rows k and k+1 do not tie.
+  An LLM may later rephrase the question, never the SQL. Command: `vitinsql data ood-sql`.
+- Dates in questions read as dd/mm/yyyy while the database stores yyyy-mm-dd, on purpose.
+- Measured (2026-12-20): `uv run vitinsql data ood-sql` (seed 0, up to 3 instances per template,
+  67 templates: ban_hang 23, quan_an 22, nhan_su 22) kept 112: ban_hang 36, quan_an 41,
+  nhan_su 35. By class: JOIN 21, AGG_ONLY 19, SELECT_WHERE 18, GROUP_BY 9, ORDER_LIMIT 9,
+  SET_OP 9, NESTED 8, GROUP_HAVING 7, JOIN_ORDER 6, SIMPLE 6. 3 instances dropped as empty.
+  Templates that were always empty or tied were replaced or removed.
+  `uv run ruff check .` clean; `uv run pytest`: 128 passed.
+- Next: optional LLM rephrasing of the questions, then the owner's review of a sample.
