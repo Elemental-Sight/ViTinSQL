@@ -146,5 +146,35 @@
     drift, 1 as borderline, 8 as fine questions the checking model got wrong (5 of them T-SQL
     `N'...'` literals, invalid in SQLite).
   - `uv run ruff check .` clean; `uv run pytest`: 141 passed.
-- Next: the owner reviews `data/processed/test_ood_review.md` (12 flagged + 30 random), then
-  the final `test_ood` file is built.
+
+## Phase 4 (part 4): two more databases, review gate, final build
+- Why: with 112 distinct gold queries the 95% interval of an accuracy near 70% is about +-8
+  points (binomial estimate, the two variants of a query are not independent), too wide to
+  compare SFT, GRPO and distillation. More queries and more domains narrow it.
+- New databases (7 tables each, fixed seeds, old databases unchanged):
+  - `truong_hoc`: khoa 4, giang_vien 12, lop 8, sinh_vien 80, mon_hoc 12, lop_hoc_phan 22,
+    dang_ky 339 (many-to-many; `diem` REAL, NULL for the current term: 132 rows).
+  - `thu_vien`: the_loai 6, tac_gia 14, sach 18, sach_tac_gia 20 (many-to-many), ban_doc 50,
+    thu_thu 4, phieu_muon 220 (17 still out, `ngay_tra` NULL). Real book titles and authors as
+    bibliographic facts; readers and staff are random names.
+  - Both repeat column names across tables (`ho_ten`, `ma_khoa`) on purpose.
+- Template rules tightened after reading the new items: a tie anywhere in the first k+1 ordered
+  rows (not only at the cut) drops an instance, since the grader compares ordered rows in order;
+  full ORDER BY without LIMIT needs distinct keys; set-operation slots marked `symmetric` do not
+  produce "A and B" and "B and A" twice. The 112 earlier queries were unaffected (checked).
+- Review gate: `configs/test_ood_review.yaml` holds Claude's proposals (6 rewrites to replace by
+  the template question, notes for all 17 flagged items); `vitinsql data ood-review` writes the
+  sheet (17 flagged + 8 random per database); `vitinsql data ood-build` refuses to run until the
+  owner sets `reviewed_by_owner: true`. Gold SQL in the final file always comes from the
+  template candidates, never from a copy.
+- Measured (2026-12-20):
+  - `uv run vitinsql data ood-sql`: 210 gold queries from 133 templates (ban_hang 36,
+    quan_an 41, nhan_su 35, truong_hoc 52, thu_vien 46). By class: JOIN 41, SELECT_WHERE 31,
+    AGG_ONLY 28, SET_OP 21, JOIN_ORDER 18, GROUP_BY 15, GROUP_HAVING 15, ORDER_LIMIT 15,
+    NESTED 14, SIMPLE 12.
+  - 420 questions (2 per query): 407 rewrites accepted, 13 kept the template question.
+  - Round trip: ok 306, ok_lenient 97, review 17; Claude reads 6 of the 17 as meaning drift.
+  - DeepSeek cost from the ledger, all off-peak: flash rephrase 103 calls $0.0051, v4-pro
+    rephrase 430 calls $0.0698, v4-pro round trip 424 calls $0.0750. Total $0.1499 of $4.
+  - `uv run ruff check .` clean; `uv run pytest`: 148 passed.
+- Next: owner review, then `vitinsql data ood-build` and the SFT v1 measurement on test_ood.

@@ -4,9 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vitinsql.custom_dbs import ban_hang, nhan_su, quan_an
+from vitinsql.custom_dbs import ban_hang, nhan_su, quan_an, thu_vien, truong_hoc
 
-BUILDERS = {"ban_hang": ban_hang.build, "quan_an": quan_an.build, "nhan_su": nhan_su.build}
+BUILDERS = {
+    "ban_hang": ban_hang.build,
+    "quan_an": quan_an.build,
+    "nhan_su": nhan_su.build,
+    "truong_hoc": truong_hoc.build,
+    "thu_vien": thu_vien.build,
+}
 
 
 def build_all(out_dir: str | Path) -> dict[str, Path]:

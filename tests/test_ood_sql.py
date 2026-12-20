@@ -113,3 +113,84 @@ def test_cli_ood_sql(db_root: Path, tmp_path: Path) -> None:
     )
     assert result.exit_code == 0, result.output
     assert "kept" in result.output and out.exists()
+
+
+def test_tie_inside_top_k_is_dropped(tmp_path: Path) -> None:
+    # Rows 1 and 2 tie: the set of the top 2 is clear, but their order is not.
+    db = tmp_path / "t.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE p (ten TEXT, gia INTEGER)")
+    con.executemany("INSERT INTO p VALUES (?, ?)", [("a", 9), ("b", 9), ("c", 5)])
+    con.commit()
+    con.close()
+    tpl = Template("t", "ORDER_LIMIT", "SELECT ten FROM p ORDER BY gia DESC LIMIT 2", "?",
+                   tie_key="SELECT gia FROM p ORDER BY gia DESC")
+    full = Template("f", "ORDER_LIMIT", "SELECT ten FROM p ORDER BY gia DESC", "?",
+                    tie_key="SELECT gia FROM p ORDER BY gia DESC")
+    kept, dropped = instantiate("t", db, [tpl, full])
+    assert kept == [] and dropped["tie"] == 2
+
+
+def test_symmetric_slots_do_not_repeat_swapped(tmp_path: Path) -> None:
+    db = tmp_path / "s.sqlite"
+    con = sqlite3.connect(db)
+    con.execute("CREATE TABLE k (ten TEXT, tp TEXT)")
+    con.executemany("INSERT INTO k VALUES (?, ?)", [("An", "A"), ("Bình", "B"), ("Chi", "C")])
+    con.commit()
+    con.close()
+    tpl = Template("u", "SET_OP", "SELECT ten FROM k WHERE tp = {a} UNION "
+                   "SELECT ten FROM k WHERE tp = {b}", "{a} hoặc {b}?",
+                   {"a": "k.tp", "b": "k.tp"}, symmetric=True)
+    kept, _ = instantiate("s", db, [tpl], per_template=10)
+    pairs = [frozenset(c.slots.values()) for c in kept]
+    assert len(pairs) == len(set(pairs)) == 3  # AB, AC, BC: never BA
+
+
+def test_review_and_build_need_owner_and_use_template_gold(tmp_path: Path) -> None:
+    from vitinsql.generate.review import ReviewDecisions, build_test_ood, write_review
+
+    db_dir = tmp_path / "dbs" / "x"
+    db_dir.mkdir(parents=True)
+    con = sqlite3.connect(db_dir / "x.sqlite")
+    con.execute("CREATE TABLE k (ten TEXT, tp TEXT)")
+    con.executemany("INSERT INTO k VALUES (?, ?)", [("An", "Huế"), ("Bình", "Vinh")])
+    con.commit()
+    con.close()
+    gold = "SELECT ten FROM k WHERE tp = 'Huế'"
+    cand = {"id": "ood-x-001", "db_id": "x", "template_id": "t", "sql_class": "SELECT_WHERE",
+            "gold_sql": gold, "question_vi": "Ai ở Huế?", "slots": {}, "slot_text": {},
+            "n_rows": 1, "preview": [["An"]], "translation_method": "template"}
+    checked = []
+    for k, q in ((1, "Người nào sống tại Huế?"), (2, "Ai ở Vinh?")):
+        checked.append({**cand, "id": f"ood-x-001-v{k}", "source_id": "ood-x-001",
+                        "question_template": "Ai ở Huế?", "question_vi": q,
+                        "gold_sql": "STALE", "rephrase_status": "accepted",
+                        "translation_method": "m-rephrase",
+                        "roundtrip_flag": "ok" if k == 1 else "review"})
+    sql_file, chk = tmp_path / "sql.jsonl", tmp_path / "chk.jsonl"
+    sql_file.write_text(json.dumps(cand, ensure_ascii=False) + "\n", encoding="utf-8")
+    chk.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in checked),
+                   encoding="utf-8")
+
+    decisions = ReviewDecisions(use_template=["ood-x-001-v2"], notes={"ood-x-001-v2": "lệch"})
+    sheet = tmp_path / "review.md"
+    assert write_review(chk, sql_file, decisions, sheet)["flagged"] == 1
+    assert "lệch" in sheet.read_text(encoding="utf-8")
+
+    out = tmp_path / "test_ood.jsonl"
+    with pytest.raises(PermissionError):
+        build_test_ood(chk, sql_file, decisions, tmp_path / "dbs", out)
+    decisions.reviewed_by_owner = True
+    stats = build_test_ood(chk, sql_file, decisions, tmp_path / "dbs", out)
+    rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
+    assert stats["total"] == 2 and stats["queries"] == 1
+    assert all(r["gold_sql"] == gold for r in rows)  # never the stale copy
+    assert [r["question_vi"] for r in rows] == ["Người nào sống tại Huế?", "Ai ở Huế?"]
+    assert [r["translation_method"] for r in rows] == ["m-rephrase", "template"]
+    assert "CREATE TABLE" in rows[0]["messages"][1]["content"]
+
+    decisions.drop = ["ood-x-001"]
+    assert build_test_ood(chk, sql_file, decisions, tmp_path / "dbs", out)["total"] == 0
+    decisions.drop = ["ood-nope"]
+    with pytest.raises(ValueError):
+        build_test_ood(chk, sql_file, decisions, tmp_path / "dbs", out)

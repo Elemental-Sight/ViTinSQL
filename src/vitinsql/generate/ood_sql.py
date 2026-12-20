@@ -10,8 +10,12 @@ A template has:
 - `question`: a plain Vietnamese question with the same holes (usable as-is, no LLM needed);
 - `slots`: where each hole gets its values: a `table.column` (distinct values in the database),
   `sql:SELECT ...` (values from a query), or a list of values / `(sql_value, display)` pairs;
-- `tie_key` (only for `ORDER BY ... LIMIT k`): a query `SELECT key ... ORDER BY key` used to drop
-  instances where row k and row k+1 tie, because then "the top k" has more than one right answer.
+- `tie_key` (for ordered queries): a query `SELECT key ... ORDER BY key`. The grader compares rows
+  in order when the gold SQL has ORDER BY, so any tie that makes the order or the cut not unique
+  drops the instance: with `LIMIT k`, a repeated key among the first k+1 rows; without a LIMIT,
+  any repeated key.
+- `symmetric`: the two slots of a set operation can be swapped without changing the question
+  ("A and B" = "B and A"), so a swapped filling is not a new item.
 
 Each instance is executed; it is kept only if it runs, returns at least one row, returns at most
 `max_rows` rows (so a person can check it) and passes the tie check.
@@ -45,6 +49,7 @@ class Template:
     question: str
     slots: dict[str, SlotSource] = field(default_factory=dict)
     tie_key: str | None = None
+    symmetric: bool = False
 
 
 @dataclass(frozen=True)
@@ -119,7 +124,8 @@ def _assignments(
             used.setdefault(key, set()).add(pick[name][0])
         if len(pick) != len(tpl.slots):
             continue
-        sig = tuple(pick[n][0] for n in sorted(pick))
+        values = [pick[n][0] for n in sorted(pick)]
+        sig = tuple(sorted(values, key=repr)) if tpl.symmetric else tuple(values)
         if sig not in seen:
             seen.add(sig)
             result.append(pick)
@@ -132,12 +138,21 @@ def _fill(text: str, pick: dict[str, tuple[Any, str]], as_sql: bool) -> str:
 
 
 def _has_tie(db: Path, tie_key: str, k: int) -> bool:
-    """True when rows k and k+1 of the ordered key are equal (missing row k+1 is no tie)."""
-    check = f"SELECT IFNULL(({tie_key} LIMIT 1 OFFSET {k - 1}) = ({tie_key} LIMIT 1 OFFSET {k}), 0)"
-    res = execute_sql(db, check)
+    """True when a key repeats among the first k+1 ordered rows (inside the top k or at its cut)."""
+    res = execute_sql(db, f"SELECT * FROM ({tie_key}) LIMIT {k + 1}")
     if not res.ok:
         raise ValueError(f"tie check failed on {db.name}: {res.error_message}")
-    return bool(res.rows[0][0])
+    keys = [r[0] for r in res.rows]
+    return len(keys) != len(set(keys))
+
+
+def _has_repeated_key(db: Path, tie_key: str) -> bool:
+    """True when the ordering key repeats, so a full ORDER BY has more than one right order."""
+    res = execute_sql(db, tie_key, max_rows=10000)
+    if not res.ok:
+        raise ValueError(f"tie check failed on {db.name}: {res.error_message}")
+    keys = [r[0] for r in res.rows]
+    return len(keys) != len(set(keys))
 
 
 def instantiate(
@@ -166,10 +181,11 @@ def instantiate(
                 dropped["too_many_rows"] += 1
                 continue
             if tpl.tie_key is not None:
+                key_sql = _fill(tpl.tie_key, pick, as_sql=True)
                 limit = _LIMIT.search(sql)
-                if limit is None:
-                    raise ValueError(f"{tpl.tid}: tie_key given but the SQL has no final LIMIT")
-                if _has_tie(db, _fill(tpl.tie_key, pick, as_sql=True), int(limit.group(1))):
+                tied = (_has_tie(db, key_sql, int(limit.group(1))) if limit
+                        else _has_repeated_key(db, key_sql))
+                if tied:
                     dropped["tie"] += 1
                     continue
             kept.append(

@@ -3,7 +3,9 @@ from __future__ import annotations
 import sqlite3
 from pathlib import Path
 
-from vitinsql.custom_dbs import ban_hang, nhan_su, quan_an
+import pytest
+
+from vitinsql.custom_dbs import ban_hang, nhan_su, quan_an, thu_vien, truong_hoc
 from vitinsql.db import execute_sql, load_schema
 
 
@@ -161,6 +163,49 @@ def test_build_all_uses_spider_layout(tmp_path: Path) -> None:
     from vitinsql.custom_dbs import build_all
 
     paths = build_all(tmp_path)
-    assert set(paths) == {"ban_hang", "quan_an", "nhan_su"}
+    assert set(paths) == {"ban_hang", "quan_an", "nhan_su", "truong_hoc", "thu_vien"}
     for name, p in paths.items():
         assert p == tmp_path / name / f"{name}.sqlite" and p.exists()
+
+
+@pytest.mark.parametrize("module", [truong_hoc, thu_vien], ids=["truong_hoc", "thu_vien"])
+def test_new_dbs_are_valid_full_and_deterministic(module, tmp_path: Path) -> None:
+    db = module.build(tmp_path / "a.sqlite")
+    con = sqlite3.connect(db)
+    try:
+        assert con.execute("PRAGMA foreign_key_check").fetchall() == []
+    finally:
+        con.close()
+    schema = load_schema(db)
+    assert len(schema.tables) == 7
+    for t in schema.tables:
+        res = execute_sql(db, f'SELECT COUNT(*) FROM "{t.name}"')
+        assert res.ok and res.rows[0][0] > 0, t.name
+    assert _dump(db) == _dump(module.build(tmp_path / "b.sqlite"))
+
+
+def test_truong_hoc_grades_are_null_only_in_current_term(tmp_path: Path) -> None:
+    db = truong_hoc.build(tmp_path / "t.sqlite")
+    rows = execute_sql(db, "SELECT l.hoc_ky, d.diem IS NULL, COUNT(*) FROM dang_ky d "
+                           "JOIN lop_hoc_phan l ON d.ma_hoc_phan = l.ma_hoc_phan "
+                           "GROUP BY 1, 2").rows
+    assert {(hk, is_null) for hk, is_null, _ in rows} == {
+        ("2024-1", 0), ("2024-2", 0), (truong_hoc.CURRENT_TERM, 1)}
+    res = execute_sql(db, "SELECT MIN(diem), MAX(diem) FROM dang_ky")
+    assert 0 <= res.rows[0][0] <= res.rows[0][1] <= 10
+    never = execute_sql(db, "SELECT COUNT(*) FROM sinh_vien "
+                            "WHERE ma_sinh_vien NOT IN (SELECT ma_sinh_vien FROM dang_ky)")
+    assert never.rows[0][0] > 0
+
+
+def test_thu_vien_loans_and_many_to_many(tmp_path: Path) -> None:
+    db = thu_vien.build(tmp_path / "t.sqlite")
+    co_authored = execute_sql(db, "SELECT COUNT(*) FROM (SELECT ma_sach FROM sach_tac_gia "
+                                  "GROUP BY ma_sach HAVING COUNT(*) > 1)")
+    assert co_authored.rows[0][0] >= 2
+    bad = execute_sql(db, "SELECT COUNT(*) FROM phieu_muon WHERE han_tra <= ngay_muon "
+                          "OR (ngay_tra IS NOT NULL AND ngay_tra < ngay_muon) "
+                          "OR ngay_muon > '2025-12-31' OR ngay_tra > '2025-12-31'")
+    assert bad.rows[0][0] == 0
+    still_out = execute_sql(db, "SELECT COUNT(*) FROM phieu_muon WHERE ngay_tra IS NULL")
+    assert still_out.rows[0][0] > 0

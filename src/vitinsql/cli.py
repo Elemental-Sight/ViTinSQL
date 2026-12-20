@@ -172,6 +172,50 @@ def data_ood_roundtrip(
     typer.echo(f"Written to {out}")
 
 
+
+_CHECKED = Path("data/processed/test_ood_checked.jsonl")
+_OOD_SQL = Path("data/processed/test_ood_sql.jsonl")
+_DECISIONS = Path("configs/test_ood_review.yaml")
+
+
+@data_app.command("ood-review")
+def data_ood_review(
+    out: Annotated[Path, typer.Option(help="Markdown review sheet.")] = Path(
+        "data/processed/test_ood_review.md"
+    ),
+    per_db: Annotated[int, typer.Option(help="Random accepted items shown per database.")] = 8,
+    decisions: Annotated[Path, typer.Option(help="Review decisions (YAML).")] = _DECISIONS,
+) -> None:
+    """Write the review sheet: flagged items with Claude's notes, then a random sample."""
+    from vitinsql.generate.review import load_decisions, write_review
+
+    stats = write_review(_CHECKED, _OOD_SQL, load_decisions(decisions), out, sample_per_db=per_db)
+    typer.echo(f"{stats['flagged']} flagged + {stats['sampled']} sampled -> {out}")
+
+
+@data_app.command("ood-build")
+def data_ood_build(
+    out: Annotated[Path, typer.Option(help="Final eval file.")] = Path(
+        "data/processed/test_ood.jsonl"
+    ),
+    db_root: Annotated[Path, typer.Option(help="Folder of the custom databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    decisions: Annotated[Path, typer.Option(help="Review decisions (YAML).")] = _DECISIONS,
+) -> None:
+    """Build test_ood.jsonl (eval format) once the owner has reviewed the questions."""
+    from vitinsql.generate.review import build_test_ood, load_decisions
+
+    try:
+        stats = build_test_ood(_CHECKED, _OOD_SQL, load_decisions(decisions), db_root, out)
+    except PermissionError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(code=2) from exc
+    typer.echo(f"{stats['total']} questions on {stats['queries']} gold queries: {stats['by_db']}")
+    typer.echo(f"by translation_method: {stats['by_translation_method']}")
+    typer.echo(f"Written to {out}")
+
+
 @app.command("eval")
 def eval_cmd(
     model: Annotated[

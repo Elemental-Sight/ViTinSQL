@@ -1,0 +1,36 @@
+# Review decisions for test_ood (read by `vitinsql data ood-build`).
+# Claude proposes, the owner confirms. The build refuses to run until reviewed_by_owner is true.
+#   use_template: the rephrased question drifted from the gold SQL; use the template question.
+#   drop:         remove the item (a candidate id such as ood-ban_hang-001 removes both variants).
+#   notes:        shown next to the item in the review sheet.
+
+reviewed_by_owner: false
+
+use_template:
+  - ood-ban_hang-018-v2
+  - ood-ban_hang-032-v2
+  - ood-quan_an-017-v2
+  - ood-truong_hoc-022-v1
+  - ood-thu_vien-022-v1
+  - ood-thu_vien-036-v1
+
+drop: []
+
+notes:
+  ood-ban_hang-018-v2: "Claude: lệch nghĩa, 'bao nhiêu món đang bán' mập mờ (đếm sản phẩm hay cộng tồn kho)."
+  ood-ban_hang-032-v2: "Claude: lệch nghĩa, mất '3 người' và 'bao nhiêu tiền'."
+  ood-quan_an-017-v2: "Claude: lệch nghĩa, hỏi tổng số bàn chứ không phải số bàn từng chi nhánh."
+  ood-truong_hoc-022-v1: "Claude: lệch nghĩa, hỏi 'trẻ tuổi nhất' trong khi đáp án là 'lớn tuổi nhất'."
+  ood-thu_vien-022-v1: "Claude: lệch nghĩa, mất 'bao nhiêu trang'."
+  ood-thu_vien-036-v1: "Claude: lệch nghĩa, hỏi bạn đọc mượn nhiều nhất thay vì thủ thư lập nhiều phiếu nhất."
+  ood-quan_an-024-v1: "Claude: hơi thiếu, không hỏi 'những bàn nào' (mã bàn) mà kết quả có. Đề xuất giữ; bạn quyết."
+  ood-ban_hang-027-v2: "Claude: câu đúng ('đầu sách' = sản phẩm danh mục Sách); model kiểm tra làm sai. Giữ."
+  ood-ban_hang-035-v1: "Claude: câu đúng ('hoàn tất' = Đã giao), khó hơn vì phải suy ra giá trị. Giữ."
+  ood-ban_hang-035-v2: "Claude: câu đúng ('giao thành công' = Đã giao), khó hơn. Giữ."
+  ood-quan_an-003-v1: "Claude: câu đúng; model kiểm tra viết N'...' (sai cú pháp SQLite). Giữ."
+  ood-quan_an-003-v2: "Claude: câu đúng; model kiểm tra viết sai cú pháp. Giữ."
+  ood-quan_an-008-v2: "Claude: câu đúng; model kiểm tra viết sai cú pháp. Giữ."
+  ood-nhan_su-010-v1: "Claude: câu đúng; model kiểm tra viết sai cú pháp. Giữ."
+  ood-nhan_su-010-v2: "Claude: câu đúng; model kiểm tra viết sai cú pháp. Giữ."
+  ood-thu_vien-043-v1: "Claude: câu đúng; model kiểm tra không lấy giao của hai thể loại. Giữ."
+  ood-thu_vien-043-v2: "Claude: câu đúng; model kiểm tra làm sai. Giữ."
