@@ -58,6 +58,7 @@ class Candidate:
     gold_sql: str
     question_vi: str
     slots: dict[str, Any]
+    slot_text: dict[str, str]  # how each slot value is written in the question
     n_rows: int
     preview: list[list[Any]]
     translation_method: str = "template"
@@ -180,6 +181,7 @@ def instantiate(
                     gold_sql=sql,
                     question_vi=_fill(tpl.question, pick, as_sql=False),
                     slots={n: v[0] for n, v in pick.items()},
+                    slot_text={n: v[1] for n, v in pick.items()},
                     n_rows=len(res.rows),
                     preview=[list(r) for r in res.rows[:5]],
                 )

@@ -90,6 +90,88 @@ def data_ood_sql(
     typer.echo(f"Written to {out}")
 
 
+@data_app.command("ood-rephrase")
+def data_ood_rephrase(
+    limit: Annotated[int | None, typer.Option(help="Rephrase at most N new questions.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Rephrase every remaining question.")] = (
+        False
+    ),
+    inp: Annotated[Path, typer.Option("--in", help="Template candidates (JSONL).")] = Path(
+        "data/processed/test_ood_sql.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Rephrased output (JSONL, appended).")] = Path(
+        "data/processed/test_ood_rephrased.jsonl"
+    ),
+    model: Annotated[str, typer.Option(help="Alias or id from configs/providers.yaml.")] = "pro",
+    variants: Annotated[int, typer.Option(help="Questions per gold query, each in a style.")] = 2,
+    retry_rejected: Annotated[bool, typer.Option(help="Ask again for rejected rows.")] = False,
+    config: Annotated[Path, typer.Option(help="Provider settings.")] = Path(
+        "configs/providers.yaml"
+    ),
+    ledger: Annotated[Path, typer.Option(help="Cost ledger (JSONL).")] = Path(
+        "data/cost_ledger.jsonl"
+    ),
+) -> None:
+    """Rephrase test_ood questions with DeepSeek (paid; the gold SQL is never changed)."""
+    from vitinsql.generate.rephrase import rephrase_file
+    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_deepseek_config
+
+    if limit is None and not all_:
+        typer.echo("Give --limit N (try 100 first) or --all.", err=True)
+        raise typer.Exit(code=2)
+    cfg = load_deepseek_config(config)
+    client = DeepSeekClient(cfg, model=model, ledger=CostLedger(ledger))
+    stats = rephrase_file(inp, out, client, limit=None if all_ else limit, variants=variants,
+                          retry_rejected=retry_rejected)
+    typer.echo(f"processed {stats['processed']}, accepted {stats['accepted']}, "
+               f"rejected {stats['rejected']}, remaining {stats['remaining']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f} (stop at ${cfg.stop_at_usd:.2f})")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"Written to {out}")
+
+
+@data_app.command("ood-roundtrip")
+def data_ood_roundtrip(
+    limit: Annotated[int | None, typer.Option(help="Check at most N new questions.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Check every remaining question.")] = False,
+    inp: Annotated[Path, typer.Option("--in", help="Rephrased questions (JSONL).")] = Path(
+        "data/processed/test_ood_rephrased.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Checked output (JSONL, appended).")] = Path(
+        "data/processed/test_ood_checked.jsonl"
+    ),
+    db_root: Annotated[Path, typer.Option(help="Folder of the custom databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    model: Annotated[str, typer.Option(help="Alias or id from configs/providers.yaml.")] = "pro",
+    config: Annotated[Path, typer.Option(help="Provider settings.")] = Path(
+        "configs/providers.yaml"
+    ),
+    ledger: Annotated[Path, typer.Option(help="Cost ledger (JSONL).")] = Path(
+        "data/cost_ledger.jsonl"
+    ),
+) -> None:
+    """Flag rephrased questions a strong model cannot turn back into the gold result (paid)."""
+    from vitinsql.generate.roundtrip import roundtrip_file
+    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_deepseek_config
+
+    if limit is None and not all_:
+        typer.echo("Give --limit N (try 100 first) or --all.", err=True)
+        raise typer.Exit(code=2)
+    cfg = load_deepseek_config(config)
+    client = DeepSeekClient(cfg, model=model, ledger=CostLedger(ledger))
+    stats = roundtrip_file(inp, out, db_root, client, limit=None if all_ else limit)
+    typer.echo(f"processed {stats['processed']}, match {stats['match']}, "
+               f"mismatch {stats['by_error']}, remaining {stats['remaining']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f} (stop at ${cfg.stop_at_usd:.2f})")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"Written to {out}")
+
+
 @app.command("eval")
 def eval_cmd(
     model: Annotated[

@@ -17,8 +17,8 @@ questions into SQLite SQL, via SFT, then GRPO, then DeepSeek distillation. Runs 
 ## Hard rules
 - Teacher: DeepSeek API only (optional Groq free tier, one account). No GPT/Claude/Gemini as
   teacher or training-data source. No multi-account tricks, no rate-limit evasion.
-- DeepSeek budget: $2 total. Track real cost from `usage` in `data/cost_ledger.jsonl`; auto-stop
-  at $1.80. Always run `--limit 100` first, report cost, wait for approval before a full run.
+- DeepSeek budget: $4 total (raised from $2 by the owner). Track real cost from `usage` in
+  `data/cost_ledger.jsonl`; auto-stop at $3.80. Always run `--limit 100` first, report cost, wait for approval before a full run.
 - Do not use ViText2SQL. Do not use eval data (incl. custom DBs / `test_ood`) for training,
   including RL. No `db_id` may appear in both train and eval (automated test).
 - Never commit API keys (`.env` only), large data or checkpoints.

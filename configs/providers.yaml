@@ -5,21 +5,30 @@
 deepseek:
   base_url: https://api.deepseek.com
   api_key_env: DEEPSEEK_API_KEY
+  # Verified 2026-12-20 on https://api-docs.deepseek.com/quick_start/pricing
+  # (deepseek-flash = DeepSeek-V4.1-Flash-1214, deepseek-v4-pro = DeepSeek-V4-Pro-0813).
   models:
-    flash: null   # TODO: confirm exact model id in DeepSeek docs
-    pro: null     # TODO: confirm exact model id in DeepSeek docs
+    flash: deepseek-flash
+    pro: deepseek-v4-pro
+  # PEAK prices; off-peak = peak * offpeak_discount. Chinese public holidays are off-peak too,
+  # which this config ignores, so the ledger can only over-estimate, never under-estimate.
   pricing:
-    input_cache_hit: null
-    input_cache_miss: null
-    output: null
+    deepseek-flash:
+      input_cache_hit: 0.006
+      input_cache_miss: 0.30
+      output: 1.20
+    deepseek-v4-pro:
+      input_cache_hit: 0.044
+      input_cache_miss: 1.32
+      output: 3.96
   offpeak_discount: 0.5
   # Peak windows in UTC, Monday to Friday (per DeepSeek). Configurable, not hard-coded.
   peak_hours_utc:
     - [1, 4]
     - [6, 10]
   rate_limit_rps: null
-  budget_usd: 2.00
-  stop_at_usd: 1.80
+  budget_usd: 4.00   # owner raised it from $2 on 2026-12-20
+  stop_at_usd: 3.80
 
 groq:
   base_url: https://api.groq.com/openai/v1
