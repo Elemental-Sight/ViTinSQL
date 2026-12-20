@@ -1,10 +1,10 @@
 {
  "model": "vitinsql-2b-sft",
  "n": 985,
- "n_correct": 671,
- "ex": 0.6812182741116751,
+ "n_correct": 697,
+ "ex": 0.7076142131979696,
  "error_counts": {
-  "wrong_result": 198,
+  "wrong_result": 172,
   "no_such_column": 78,
   "empty_output": 29,
   "other_error": 4,
@@ -18,15 +18,15 @@
   ],
   "GROUP_BY": [
    186,
-   116
+   129
   ],
   "GROUP_HAVING": [
    63,
-   35
+   37
   ],
   "JOIN": [
    142,
-   82
+   84
   ],
   "JOIN_ORDER": [
    31,
@@ -38,25 +38,25 @@
   ],
   "ORDER_LIMIT": [
    95,
-   79
+   81
   ],
   "SELECT_WHERE": [
    105,
-   84
+   88
   ],
   "SET_OP": [
    71,
-   37
+   38
   ],
   "SIMPLE": [
    37,
-   25
+   27
   ]
  },
  "by_translation_method": {
   "oss": [
    985,
-   671
+   697
   ]
  },
  "by_db_id": {
@@ -70,7 +70,7 @@
   ],
   "concert_singer": [
    43,
-   41
+   42
   ],
   "course_teach": [
    28,
@@ -78,15 +78,15 @@
   ],
   "cre_Doc_Template_Mgt": [
    84,
-   61
+   63
   ],
   "dog_kennels": [
    82,
-   50
+   54
   ],
   "employee_hire_evaluation": [
    36,
-   30
+   33
   ],
   "flight_2": [
    50,
@@ -94,11 +94,11 @@
   ],
   "museum_visit": [
    18,
-   15
+   16
   ],
   "network_1": [
    54,
-   34
+   37
   ],
   "orchestra": [
    36,
@@ -106,7 +106,7 @@
   ],
   "pets_1": [
    40,
-   15
+   16
   ],
   "poker_player": [
    40,
@@ -118,7 +118,7 @@
   ],
   "singer": [
    30,
-   27
+   29
   ],
   "student_transcripts_tracking": [
    77,
@@ -126,7 +126,7 @@
   ],
   "tvshow": [
    62,
-   50
+   51
   ],
   "voter_1": [
    15,
@@ -134,11 +134,11 @@
   ],
   "world_1": [
    116,
-   50
+   55
   ],
   "wta_1": [
    62,
-   42
+   45
   ]
  },
  "results": [
@@ -380,8 +380,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT COUNT(*), T1.name FROM stadium AS T1 JOIN concert AS T2 ON T1.stadium_id = T2.stadium_id GROUP BY T1.name",
    "gold_sql": "SELECT T2.name ,  count(*) FROM concert AS T1 JOIN stadium AS T2 ON T1.stadium_id  =  T2.stadium_id GROUP BY T1.stadium_id",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -985,8 +985,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT StuID, COUNT(*) FROM Has_Pet GROUP BY StuID",
    "gold_sql": "select count(*) ,  t1.stuid from student as t1 join has_pet as t2 on t1.stuid  =  t2.stuid group by t1.stuid",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2712,8 +2712,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT LOCATION, COUNT(*) FROM shop GROUP BY LOCATION",
    "gold_sql": "SELECT count(*) ,  LOCATION FROM shop GROUP BY LOCATION",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2723,8 +2723,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT LOCATION, COUNT(*) FROM shop GROUP BY LOCATION",
    "gold_sql": "SELECT count(*) ,  LOCATION FROM shop GROUP BY LOCATION",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2932,8 +2932,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT T2.name, COUNT(*) FROM hiring AS T1 JOIN shop AS T2 ON T1.shop_id = T2.shop_id GROUP BY T2.name",
    "gold_sql": "SELECT count(*) ,  t2.name FROM hiring AS t1 JOIN shop AS t2 ON t1.shop_id  =  t2.shop_id GROUP BY t2.name",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -3350,8 +3350,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT template_type_code, version_number FROM Templates WHERE version_number > 5",
    "gold_sql": "SELECT version_number ,  template_type_code FROM Templates WHERE version_number  >  5",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -3361,8 +3361,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT template_type_code, version_number FROM Templates WHERE version_number > 5",
    "gold_sql": "SELECT version_number ,  template_type_code FROM Templates WHERE version_number  >  5",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4318,8 +4318,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT open_year, num_of_staff FROM museum WHERE name = \"Plaza Museum\"",
    "gold_sql": "SELECT Num_of_Staff ,  Open_Year FROM museum WHERE name  =  'Plaza Museum'",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4703,8 +4703,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT T1.first_name, T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id INTERSECT SELECT T1.first_name, T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id WHERE T2.tourney_name = \"WTA Championships\" INTERSECT SELECT T1.first_name, T1.country_code FROM players AS T1 JOIN matches AS T2 ON T1.player_id = T2.winner_id WHERE T2.tourney_name = \"Australian Open\"",
    "gold_sql": "SELECT T1.country_code ,  T1.first_name FROM players AS T1 JOIN matches AS T2 ON T1.player_id  =  T2.winner_id WHERE T2.tourney_name  =  'WTA Championships' INTERSECT SELECT T1.country_code ,  T1.first_name FROM players AS T1 JOIN matches AS T2 ON T1.player_id  =  T2.winner_id WHERE T2.tourney_name  =  'Australian Open'",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4945,8 +4945,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT country_code, COUNT(*) FROM players GROUP BY country_code",
    "gold_sql": "SELECT count(*) ,  country_code FROM players GROUP BY country_code",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -5121,8 +5121,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT hand, COUNT(*) FROM players GROUP BY hand",
    "gold_sql": "SELECT count(*) ,  hand FROM players GROUP BY hand",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -6628,8 +6628,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT Directed_by, COUNT(*) FROM Cartoon GROUP BY Directed_by",
    "gold_sql": "SELECT count(*) ,  Directed_by FROM cartoon GROUP BY Directed_by",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -7607,8 +7607,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT region, population FROM country WHERE name = \"Angola\"",
    "gold_sql": "SELECT Population ,  Region FROM country WHERE Name  =  \"Angola\"",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -8366,8 +8366,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT name, IndepYear, surfacearea FROM country ORDER BY population ASC LIMIT 1",
    "gold_sql": "SELECT Name ,  SurfaceArea ,  IndepYear FROM country ORDER BY Population LIMIT 1",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -8377,8 +8377,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT name, indepyear, surfacearea FROM country ORDER BY population LIMIT 1",
    "gold_sql": "SELECT Name ,  SurfaceArea ,  IndepYear FROM country ORDER BY Population LIMIT 1",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -8410,8 +8410,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT T1.name, COUNT(*) FROM country AS T1 JOIN countrylanguage AS T2 ON T1.code = T2.countrycode GROUP BY T1.name HAVING COUNT(*) >= 3",
    "gold_sql": "SELECT COUNT(T2.Language) ,  T1.Name FROM country AS T1 JOIN countrylanguage AS T2 ON T1.Code  =  T2.CountryCode GROUP BY T1.Name HAVING COUNT(*)  >  2",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -8476,8 +8476,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT continent, AVG(lifeexpectancy), SUM(population) FROM country GROUP BY continent HAVING AVG(lifeexpectancy) < 72",
    "gold_sql": "SELECT sum(Population) ,  avg(LifeExpectancy) ,  Continent FROM country GROUP BY Continent HAVING avg(LifeExpectancy)  <  72",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -9268,8 +9268,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT COUNT(*), grade FROM highschooler GROUP BY grade",
    "gold_sql": "SELECT grade ,  count(*) FROM Highschooler GROUP BY grade",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -9279,8 +9279,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT COUNT(*), grade FROM highschooler GROUP BY grade",
    "gold_sql": "SELECT grade ,  count(*) FROM Highschooler GROUP BY grade",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -9554,8 +9554,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT COUNT(*), student_id FROM Likes GROUP BY student_id",
    "gold_sql": "SELECT student_id ,  count(*) FROM Likes GROUP BY student_id",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10038,8 +10038,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT T1.treatment_type_description, T2.cost_of_treatment FROM Treatment_Types AS T1 JOIN Treatments AS T2 ON T1.treatment_type_code = T2.treatment_type_code",
    "gold_sql": "SELECT T1.cost_of_treatment ,  T2.treatment_type_description FROM Treatments AS T1 JOIN treatment_types AS T2 ON T1.treatment_type_code  =  T2.treatment_type_code",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10049,8 +10049,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT T1.treatment_type_description, T2.cost_of_treatment FROM Treatment_Types AS T1 JOIN Treatments AS T2 ON T1.treatment_type_code = T2.treatment_type_code",
    "gold_sql": "SELECT T1.cost_of_treatment ,  T2.treatment_type_description FROM Treatments AS T1 JOIN treatment_types AS T2 ON T1.treatment_type_code  =  T2.treatment_type_code",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10544,8 +10544,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT email_address, home_phone, cell_number FROM Professionals",
    "gold_sql": "SELECT email_address ,  cell_number ,  home_phone FROM professionals",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10555,8 +10555,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT email_address, home_phone, cell_number FROM Professionals",
    "gold_sql": "SELECT email_address ,  cell_number ,  home_phone FROM professionals",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10797,8 +10797,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT MAX(Net_Worth_Millions), Citizenship FROM singer GROUP BY Citizenship",
    "gold_sql": "SELECT Citizenship ,  max(Net_Worth_Millions) FROM singer GROUP BY Citizenship",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10885,8 +10885,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT SUM(T2.Sales), T1.Name FROM singer AS T1 JOIN song AS T2 ON T1.Singer_ID = T2.Singer_ID GROUP BY T1.Name",
    "gold_sql": "SELECT T1.Name ,  sum(T2.Sales) FROM singer AS T1 JOIN song AS T2 ON T1.Singer_ID  =  T2.Singer_ID GROUP BY T1.Name",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {

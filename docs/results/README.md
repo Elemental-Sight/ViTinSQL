@@ -10,7 +10,8 @@ giữ lại. Mọi con số đều đến từ một lần chạy thật, không
 | `<tên-lần-chạy>.json` | Báo cáo đầy đủ từ `EvalReport.save_json` (từng câu: SQL dự đoán, SQL chuẩn, đúng/sai, loại lỗi). |
 | `<tên-lần-chạy>.md` | Bản tóm tắt: EX tổng, EX theo lớp SQL, các loại lỗi, kèm cách chạy lại. |
 
-Tên gợi ý: `baseline-qwen3.5-2b`, `sft-v1`. Tập đánh giá là `dev_in_domain` (985 câu).
+Tên gợi ý: `baseline-qwen3.5-2b`, `sft-v1` cho `dev_in_domain` (985 câu); thêm tiền tố
+`test-ood-` cho `test_ood` (420 câu trên 5 database tự tạo), ví dụ `test-ood-sft-v1`.
 
 ## Cách lấy kết quả
 

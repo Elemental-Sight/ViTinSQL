@@ -15,7 +15,7 @@
   official Spider page into `data/spider/` (not committed).
 - Local Spider check: train 7,000 + 1,659 (`train_others`) = 8,659, dev 1,034, test 2,147;
   every ViSpider `db_id` exists on disk; dev and train share no `db_id` (20 vs 140).
-- Status: Phase 0 done. API cost: $0.
+- Status: Phase 0 done.
 
 ## Phase 1: DB layer and grader
 - Merged PRs: #1 `db/` (`execute_sql` read-only with timeout and error types, `load_schema`,
@@ -37,7 +37,7 @@
     `database/` ran with 0 failures; schema text is 556 chars at minimum, 1,656 median, 17,989
     at maximum. Grader sanity on Spider dev: `SELECT 1` scores 1.1%, no SQL scores 0.0%, gold
     without its `WHERE` scores 56.2%. `format_answer` then `extract_sql` then grader: 100.0%.
-- Status: Phase 1 done. API cost: $0. Next: Phase 2 (dataset: clean, splits, leakage test).
+- Status: Phase 1 done. Next: Phase 2 (dataset: clean, splits, leakage test).
 
 ## Phase 2: dataset from existing data
 - Added `data/` (`clean`, `normalize`, `leakage`, `build`, `config`), `configs/data.yaml`, the
@@ -56,7 +56,7 @@
   - Longest train prompt: 18,753 characters (`baseball_1`); median 2,429. Token counts need the
     Qwen tokenizer (Phase 3), so `max_seq_length` is still to be chosen.
   - `uv run ruff check .` clean; `uv run pytest`: 83 passed.
-- Status: Phase 2 done. API cost: $0. Next: Phase 3 (baseline and SFT).
+- Status: Phase 2 done. Next: Phase 3 (baseline and SFT).
 
 ## Phase 3: baseline and SFT (code ready, GPU runs pending)
 - Added `train/` (`config`, `data`, `loader`), `eval/hf_predictor.py`, `configs/sft.yaml`,
@@ -88,7 +88,7 @@
   (0.548 at step 10, 0.054 at step 600), peak GPU memory 9.9 GB; whole notebook ran 14,943.5 s. LoRA (r=16) covers q/k/v/o and
   MLP only; the linear-attention projections (`in_proj_qkv`, `in_proj_z`, `out_proj`) are not adapted
   (possible v2 experiment). Single run, no repeat with another seed.
-- Status: in progress. API cost: $0.
+- Status: in progress.
 
 ## Phase 4 (part 1): custom databases
 - Added `custom_dbs/` (`ban_hang`, `quan_an`, `nhan_su`, shared `vn` helpers) and the command
@@ -105,7 +105,7 @@
   - `quan_an`: chi_nhanh 4, mon_an 20, ban 32, hoa_don 250, chi_tiet_hoa_don 759.
   - `nhan_su`: phong_ban 5, chuc_vu 5, nhan_vien 50, nghi_phep 40.
   - `uv run ruff check .` clean; `uv run pytest`: 120 passed.
-- Status: done. API cost: $0.
+- Status: done.
 
 ## Phase 4 (part 2): test_ood gold SQL from templates
 - Decision with the owner: the gold SQL must not come from an LLM. `generate/ood_templates.py`
@@ -125,8 +125,8 @@
 - `llm/client.py`: DeepSeek client (OpenAI format, non-thinking mode) that writes every call to
   `data/cost_ledger.jsonl` from the API's `usage` and refuses a call once the recorded spend would
   reach `stop_at_usd`. Model ids and peak prices verified on 2026-12-20 on DeepSeek's pricing page
-  and stored in `configs/providers.yaml`; off-peak = half price. The owner raised the budget from
-  $2 to $4 (auto-stop $3.80).
+  and stored in `configs/providers.yaml`; off-peak = half price. The budget is set by the owner
+  in `configs/budget.local.yaml` (local only, not committed).
 - `vitinsql data ood-rephrase`: the LLM rewrites each template question (2 variants per query,
   each in a different style) from the template question and the gold SQL; the SQL is never
   changed. A rewrite is rejected (template question kept) if it drops a slot value.
@@ -139,8 +139,7 @@
 - The round trip exposed a template error (`ns_above_avg` returned salaries the question did not
   ask for); the SQL was fixed and checks re-graded from the stored model SQL, no new calls.
 - Measured (2026-12-20, all calls off-peak), from the ledger:
-  - flash rephrase: 103 calls, $0.0051; v4-pro rephrase: 234 calls, $0.0358;
-    v4-pro round trip: 228 calls, $0.0348. Total $0.0756 of $4.
+  - flash rephrase: 103 calls; v4-pro rephrase: 234 calls; v4-pro round trip: 228 calls.
   - 224 questions (112 queries x 2): 216 rewrites accepted, 8 kept the template question.
   - Round trip: ok 159, ok_lenient 53, review 12. Of the 12, Claude reads 3 as real meaning
     drift, 1 as borderline, 8 as fine questions the checking model got wrong (5 of them T-SQL
@@ -174,8 +173,8 @@
     NESTED 14, SIMPLE 12.
   - 420 questions (2 per query): 407 rewrites accepted, 13 kept the template question.
   - Round trip: ok 306, ok_lenient 97, review 17; Claude reads 6 of the 17 as meaning drift.
-  - DeepSeek cost from the ledger, all off-peak: flash rephrase 103 calls $0.0051, v4-pro
-    rephrase 430 calls $0.0698, v4-pro round trip 424 calls $0.0750. Total $0.1499 of $4.
+  - DeepSeek calls from the ledger, all off-peak: flash rephrase 103, v4-pro rephrase 430,
+    v4-pro round trip 424.
   - `uv run ruff check .` clean; `uv run pytest`: 148 passed.
 - Owner review (2026-12-20): agreed with all 17 proposals; `quan_an-024-v1` also goes back to
   the template question (7 replaced in total). Two sampled items the owner questioned were kept:
@@ -185,4 +184,49 @@
 - `uv run vitinsql data ood-build`: `data/processed/test_ood.jsonl`, 420 questions on 210 gold
   queries (ban_hang 72, quan_an 82, nhan_su 70, truong_hoc 104, thu_vien 92);
   translation_method deepseek-v4-pro-rephrase 400, template 20.
-- Next: SFT v1 measurement on test_ood (Kaggle).
+- SFT v1 on test_ood (`notebooks/03_eval_ood.ipynb`, Kaggle T4, 2026-12-20): SFT v1 190/420 =
+  45.2%, base Qwen3.5-2B 158/420 = 37.6% (dev: 68.1% vs 47.1%). SFT loses to the base on JOIN
+  (32.9% vs 51.2%) and GROUP_BY (20.0% vs 30.0%); 21 SFT answers are wrong only by column
+  order (Spider's `SELECT COUNT(*), x` habit; 211/420 = 50.2% if column order were ignored, not
+  used as the headline). Details: `docs/results/test-ood-sft-v1.md`.
+- Bug found on the way: the first run gave SFT 8.8%. Qwen3.5's config eos is <|endoftext|>,
+  the SFT answer ends with <|im_end|>, so the reloaded adapter never stopped and the extractor
+  took the last, truncated block. Same 100 dev questions: 63 right when graded right after
+  training, 15 after reloading. `make_hf_generate` now stops on both tokens; base and earlier
+  dev numbers were unaffected (no format errors).
+- Grader change (owner decision, 2026-12-20): column order no longer counts, like Spider's
+  official script (`SELECT city, COUNT(*)` equals `SELECT COUNT(*), city`); duplicate rows still
+  count. `results_match(..., column_order_matters=False)` is used only by the grader; the data
+  checks (`data/normalize.py`, round trip) keep the strict default. `vitinsql regrade` grades the
+  SQL stored in a report again, no model run. All four reports regraded (no answer went from
+  right to wrong):
+  - dev baseline 464 -> 492/985 (47.1% -> 49.9%), dev SFT v1 671 -> 697/985 (68.1% -> 70.8%);
+  - test_ood baseline 158 -> 160/420 (37.6% -> 38.1%), test_ood SFT v1 190 -> 211/420
+    (45.2% -> 50.2%). On test_ood SFT GROUP_BY goes 20.0% -> 73.3%; JOIN stays below the base
+    (35.4% vs 51.2%).
+  - One dev baseline answer changed error type only (no_such_column on Kaggle, timeout locally:
+    the local SQLite accepts the correlated column); wrong both times.
+- Independent check of test_ood with OpenAI gpt-6-luna (owner's key and choice, 2026-12-20).
+  Used only to check questions, never to make training data (OpenAI's terms restrict using its
+  output to build competing models). Prices verified on developers.openai.com/api/docs/pricing:
+  input $0.10, cached $0.01, output $0.50 per 1M tokens; reasoning effort `none`. Separate
+  budget (local file); the ledger now keeps a budget per provider (`spent(provider)`).
+  - `uv run vitinsql data ood-roundtrip --provider openai --model luna --in
+    data/processed/test_ood.jsonl --out data/processed/test_ood_checked_gpt.jsonl --all`:
+    420 calls (about 874 input and 41 output tokens per call).
+- Budgets moved out of git (owner decision, 2026-12-20): `configs/providers.yaml` keeps only
+  endpoints and public list prices; the amounts live in `configs/budget.local.yaml`
+  (git-ignored). Without that file the client refuses every paid call. Budget and spend amounts
+  are no longer written in committed files.
+  - GPT: ok 323, ok_lenient 81, review 16 (DeepSeek: 306, 97, 17). Both failed 5 (already kept by
+    the owner), GPT only 11, DeepSeek only 12.
+  - Finding: DeepSeek habitually returns extra columns, so a rewrite that LOST part of the
+    question ("được bao nhiêu điểm") still passed as ok_lenient. GPT answers only what is asked
+    and caught them.
+  - Owner agreed to put 9 more rewrites back to the template question (`009-v1` included, which
+    the first review had kept); `010-v1` and `032-v1` stay (GPT guessed a value). test_ood now:
+    391 rewrites + 29 template questions, same 210 gold queries.
+  - Remeasured on Kaggle (notebook 03 version 3, dataset version 2, 1,039 s): SFT v1 210/420 =
+    50.0%, base 160/420 = 38.1%. On the 411 unchanged questions both models gave exactly the
+    same answers as version 2 (greedy, stable). Local `vitinsql regrade` gives the same 210/160.
+    JOIN is still the one class where SFT loses (34.1% vs 51.2%).
