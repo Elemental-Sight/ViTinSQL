@@ -195,4 +195,16 @@
   took the last, truncated block. Same 100 dev questions: 63 right when graded right after
   training, 15 after reloading. `make_hf_generate` now stops on both tokens; base and earlier
   dev numbers were unaffected (no format errors).
+- Grader change (owner decision, 2026-12-20): column order no longer counts, like Spider's
+  official script (`SELECT city, COUNT(*)` equals `SELECT COUNT(*), city`); duplicate rows still
+  count. `results_match(..., column_order_matters=False)` is used only by the grader; the data
+  checks (`data/normalize.py`, round trip) keep the strict default. `vitinsql regrade` grades the
+  SQL stored in a report again, no model run. All four reports regraded (no answer went from
+  right to wrong):
+  - dev baseline 464 -> 492/985 (47.1% -> 49.9%), dev SFT v1 671 -> 697/985 (68.1% -> 70.8%);
+  - test_ood baseline 158 -> 160/420 (37.6% -> 38.1%), test_ood SFT v1 190 -> 211/420
+    (45.2% -> 50.2%). On test_ood SFT GROUP_BY goes 20.0% -> 73.3%; JOIN stays below the base
+    (35.4% vs 51.2%).
+  - One dev baseline answer changed error type only (no_such_column on Kaggle, timeout locally:
+    the local SQLite accepts the correlated column); wrong both times.
 - Next: Phase 5 (GRPO).

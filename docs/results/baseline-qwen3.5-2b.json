@@ -1,24 +1,25 @@
 {
  "model": "qwen3.5-2b-zero-shot",
  "n": 985,
- "n_correct": 464,
- "ex": 0.47106598984771575,
+ "n_correct": 492,
+ "ex": 0.49949238578680205,
  "error_counts": {
-  "wrong_result": 309,
-  "no_such_column": 125,
+  "wrong_result": 281,
+  "no_such_column": 124,
   "empty_output": 51,
   "no_such_table": 19,
   "other_error": 12,
-  "syntax_error": 5
+  "syntax_error": 5,
+  "timeout": 1
  },
  "by_sql_class": {
   "AGG_ONLY": [
    176,
-   124
+   127
   ],
   "GROUP_BY": [
    186,
-   65
+   86
   ],
   "GROUP_HAVING": [
    63,
@@ -26,7 +27,7 @@
   ],
   "JOIN": [
    142,
-   72
+   73
   ],
   "JOIN_ORDER": [
    31,
@@ -38,11 +39,11 @@
   ],
   "ORDER_LIMIT": [
    95,
-   44
+   45
   ],
   "SELECT_WHERE": [
    105,
-   63
+   65
   ],
   "SET_OP": [
    71,
@@ -56,7 +57,7 @@
  "by_translation_method": {
   "oss": [
    985,
-   464
+   492
   ]
  },
  "by_db_id": {
@@ -66,7 +67,7 @@
   ],
   "car_1": [
    92,
-   23
+   24
   ],
   "concert_singer": [
    43,
@@ -86,7 +87,7 @@
   ],
   "employee_hire_evaluation": [
    36,
-   23
+   29
   ],
   "flight_2": [
    50,
@@ -94,7 +95,7 @@
   ],
   "museum_visit": [
    18,
-   10
+   11
   ],
   "network_1": [
    54,
@@ -106,7 +107,7 @@
   ],
   "pets_1": [
    40,
-   19
+   25
   ],
   "poker_player": [
    40,
@@ -118,19 +119,19 @@
   ],
   "singer": [
    30,
-   23
+   24
   ],
   "student_transcripts_tracking": [
    77,
-   31
+   33
   ],
   "tvshow": [
    62,
-   28
+   32
   ],
   "voter_1": [
    15,
-   8
+   9
   ],
   "world_1": [
    116,
@@ -138,7 +139,7 @@
   ],
   "wta_1": [
    62,
-   22
+   28
   ]
  },
  "results": [
@@ -666,8 +667,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT PetType, MAX(weight) AS MaxWeight\nFROM Pets\nGROUP BY PetType",
    "gold_sql": "SELECT max(weight) ,  petType FROM pets GROUP BY petType",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -677,8 +678,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT PetType, MAX(weight) AS MaxWeight\nFROM Pets\nGROUP BY PetType",
    "gold_sql": "SELECT max(weight) ,  petType FROM pets GROUP BY petType",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -886,8 +887,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT \n    p.PetType,\n    AVG(p.pet_age) AS trung_binh_tu_oi,\n    MAX(p.pet_age) AS to_mai_tu_oi\nFROM \"Has_Pet\" h\nJOIN \"Pets\" p ON h.PetID = p.PetID\nGROUP BY p.PetType",
    "gold_sql": "SELECT avg(pet_age) ,  max(pet_age) ,  pettype FROM pets GROUP BY pettype",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -908,8 +909,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT PetType, AVG(weight) AS trung_binh_canh_nang\nFROM Pets\nGROUP BY PetType",
    "gold_sql": "SELECT avg(weight) ,  pettype FROM pets GROUP BY pettype",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -919,8 +920,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT PetType, AVG(weight) AS trung_ban\nFROM Pets\nGROUP BY PetType",
    "gold_sql": "SELECT avg(weight) ,  pettype FROM pets GROUP BY pettype",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -985,8 +986,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT StuID, COUNT(*) AS NumberOfPets\nFROM Has_Pet\nGROUP BY StuID\nORDER BY StuID",
    "gold_sql": "select count(*) ,  t1.stuid from student as t1 join has_pet as t2 on t1.stuid  =  t2.stuid group by t1.stuid",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -1634,8 +1635,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT \n    C.Cylinders AS NumberOfCylinders,\n    MAX(C.Accelerate) AS MaxAcceleration\nFROM \n    cars_data C\nGROUP BY \n    C.Cylinders",
    "gold_sql": "SELECT max(Accelerate) ,  Cylinders FROM CARS_DATA GROUP BY Cylinders;",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2668,8 +2669,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT City, COUNT(*) AS NumberOf_employees\nFROM employee\nGROUP BY City",
    "gold_sql": "SELECT count(*) ,  city FROM employee GROUP BY city",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2679,8 +2680,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT City, COUNT(*) AS NumberOf_employees\nFROM employee\nGROUP BY City",
    "gold_sql": "SELECT count(*) ,  city FROM employee GROUP BY city",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2712,8 +2713,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT Location, COUNT(*) AS NumberOfShops\nFROM shop\nGROUP BY Location",
    "gold_sql": "SELECT count(*) ,  LOCATION FROM shop GROUP BY LOCATION",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2723,8 +2724,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT Location, COUNT(*) AS NumberOfShops\nFROM shop\nGROUP BY Location",
    "gold_sql": "SELECT count(*) ,  LOCATION FROM shop GROUP BY LOCATION",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2932,8 +2933,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT s.Name AS Shop_Name, COUNT(e.Employee_ID) AS Number_of_Hired_employees\nFROM \"hiring\" e\nJOIN \"shop\" s ON e.Shop_ID = s.Shop_ID\nGROUP BY s.Shop_ID, s.Name",
    "gold_sql": "SELECT count(*) ,  t2.name FROM hiring AS t1 JOIN shop AS t2 ON t1.shop_id  =  t2.shop_id GROUP BY t2.name",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2943,8 +2944,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT \n    s.Name AS Shop_Name,\n    COUNT(e.Employee_ID) AS Number_of_employees\nFROM \n    shop s\nJOIN \n    hiring h ON s.Shop_ID = h.Shop_ID\nJOIN \n    employee e ON h.Employee_ID = e.Employee_ID\nGROUP BY \n    s.Shop_ID, s.Name",
    "gold_sql": "SELECT count(*) ,  t2.name FROM hiring AS t1 JOIN shop AS t2 ON t1.shop_id  =  t2.shop_id GROUP BY t2.name",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4318,8 +4319,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT Open_Year, Num_of_Staff\nFROM museum\nWHERE Name = 'Plaza Museum'",
    "gold_sql": "SELECT Num_of_Staff ,  Open_Year FROM museum WHERE name  =  'Plaza Museum'",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4781,8 +4782,8 @@
    "pred_sql": "SELECT first_name, country_code\nFROM players\nWHERE country_code IN (\n    SELECT country_code\n    FROM rankings\n    GROUP BY country_code\n    ORDER BY SUM(ranking_points) DESC\n    LIMIT 1\n)",
    "gold_sql": "SELECT T1.country_code ,  T1.first_name FROM players AS T1 JOIN rankings AS T2 ON T1.player_id  =  T2.player_id ORDER BY T2.tours DESC LIMIT 1",
    "correct": false,
-   "error_type": "no_such_column",
-   "error_message": "no such column: country_code"
+   "error_type": "timeout",
+   "error_message": "interrupted"
   },
   {
    "id": "spider-dev-00461",
@@ -4868,8 +4869,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT loser_name, winner_name\nFROM matches\nWHERE minutes = (\n    SELECT MAX(minutes)\n    FROM matches\n)",
    "gold_sql": "SELECT winner_name ,  loser_name FROM matches ORDER BY minutes DESC LIMIT 1",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4934,8 +4935,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT country_code, COUNT(*) AS number_of_players\nFROM players\nGROUP BY country_code",
    "gold_sql": "SELECT count(*) ,  country_code FROM players GROUP BY country_code",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4945,8 +4946,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT country_code, COUNT(*) AS number_of_players\nFROM players\nGROUP BY country_code",
    "gold_sql": "SELECT count(*) ,  country_code FROM players GROUP BY country_code",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -5022,8 +5023,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT year, COUNT(*) AS number_of_matches\nFROM matches\nGROUP BY year",
    "gold_sql": "SELECT count(*) ,  YEAR FROM matches GROUP BY YEAR",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -5110,8 +5111,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT hand, COUNT(*) AS player_count\nFROM players\nGROUP BY hand",
    "gold_sql": "SELECT count(*) ,  hand FROM players GROUP BY hand",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -5121,8 +5122,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT hand, COUNT(*) AS number_of_players\nFROM players\nGROUP BY hand",
    "gold_sql": "SELECT count(*) ,  hand FROM players GROUP BY hand",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -5561,8 +5562,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT \n    s.semester_id,\n    s.semester_name\nFROM \n    Semesters s\nJOIN \n    Student_Enrolment se ON s.semester_id = se.semester_id\nGROUP BY \n    s.semester_id\nORDER BY \n    COUNT(se.student_id) DESC\nLIMIT 1",
    "gold_sql": "SELECT T1.semester_name ,  T1.semester_id FROM Semesters AS T1 JOIN Student_Enrolment AS T2 ON T1.semester_id  =  T2.semester_id GROUP BY T1.semester_id ORDER BY count(*) DESC LIMIT 1",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -6023,8 +6024,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT t.transcript_id, t.transcript_date\nFROM Transcripts t\nJOIN Transcript_Contents tc ON t.transcript_id = tc.transcript_id\nGROUP BY t.transcript_id\nORDER BY COUNT(*) ASC\nLIMIT 1",
    "gold_sql": "SELECT T2.transcript_date ,  T1.transcript_id FROM Transcript_Contents AS T1 JOIN Transcripts AS T2 ON T1.transcript_id  =  T2.transcript_id GROUP BY T1.transcript_id ORDER BY count(*) ASC LIMIT 1",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -6507,8 +6508,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT MIN(Share) AS Min_Share, MAX(Share) AS Max_Share\nFROM TV_series",
    "gold_sql": "SELECT max(SHARE) , min(SHARE) FROM TV_series;",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -6518,8 +6519,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT MIN(Share) AS Min_Share, MAX(Share) AS Max_Share\nFROM TV_series",
    "gold_sql": "SELECT max(SHARE) , min(SHARE) FROM TV_series;",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -6617,8 +6618,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT Directed_by, COUNT(*) AS NumberOfAnimatedFilms\nFROM Cartoon\nGROUP BY Directed_by",
    "gold_sql": "SELECT count(*) ,  Directed_by FROM cartoon GROUP BY Directed_by",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -6672,8 +6673,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT series_name, Package_Option\nFROM TV_Channel\nWHERE Hight_definition_TV = 'yes'",
    "gold_sql": "SELECT package_option ,  series_name FROM TV_Channel WHERE hight_definition_TV  =  \"yes\"",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -7310,8 +7311,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT MIN(area_code) AS Min_Area_Code, MAX(area_code) AS Max_Area_Code FROM AREA_CODE_STATE",
    "gold_sql": "SELECT max(area_code) ,  min(area_code) FROM area_code_state",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -10819,8 +10820,8 @@
    "translation_method": "oss",
    "pred_sql": "SELECT s.Name, so.Title\nFROM \"song\" so\nJOIN \"singer\" s ON so.Singer_ID = s.Singer_ID",
    "gold_sql": "SELECT T2.Title ,  T1.Name FROM singer AS T1 JOIN song AS T2 ON T1.Singer_ID  =  T2.Singer_ID",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {

@@ -1,10 +1,10 @@
 {
  "model": "vitinsql-2b-sft-v1",
  "n": 420,
- "n_correct": 190,
- "ex": 0.4523809523809524,
+ "n_correct": 211,
+ "ex": 0.5023809523809524,
  "error_counts": {
-  "wrong_result": 130,
+  "wrong_result": 109,
   "no_such_column": 71,
   "empty_output": 26,
   "other_error": 2,
@@ -13,11 +13,11 @@
  "by_sql_class": {
   "AGG_ONLY": [
    56,
-   42
+   43
   ],
   "GROUP_BY": [
    30,
-   6
+   22
   ],
   "GROUP_HAVING": [
    30,
@@ -25,7 +25,7 @@
   ],
   "JOIN": [
    82,
-   27
+   29
   ],
   "JOIN_ORDER": [
    36,
@@ -37,7 +37,7 @@
   ],
   "ORDER_LIMIT": [
    30,
-   17
+   19
   ],
   "SELECT_WHERE": [
    62,
@@ -55,33 +55,33 @@
  "by_translation_method": {
   "deepseek-v4-pro-rephrase": [
    400,
-   184
+   202
   ],
   "template": [
    20,
-   6
+   9
   ]
  },
  "by_db_id": {
   "ban_hang": [
    72,
-   38
+   44
   ],
   "nhan_su": [
    70,
-   27
+   30
   ],
   "quan_an": [
    82,
-   51
+   54
   ],
   "thu_vien": [
    92,
-   30
+   34
   ],
   "truong_hoc": [
    104,
-   44
+   49
   ]
  },
  "results": [
@@ -411,8 +411,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), thanh_pho FROM khach_hang GROUP BY thanh_pho",
    "gold_sql": "SELECT thanh_pho, COUNT(*) FROM khach_hang GROUP BY thanh_pho",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -422,8 +422,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), thanh_pho FROM khach_hang GROUP BY thanh_pho",
    "gold_sql": "SELECT thanh_pho, COUNT(*) FROM khach_hang GROUP BY thanh_pho",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -433,8 +433,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), trang_thai FROM don_hang GROUP BY trang_thai",
    "gold_sql": "SELECT trang_thai, COUNT(*) FROM don_hang GROUP BY trang_thai",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -455,8 +455,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), ten_danh_muc FROM danh_muc JOIN san_pham ON danh_muc.ma_danh_muc = san_pham.ma_danh_muc GROUP BY ten_danh_muc",
    "gold_sql": "SELECT d.ten_danh_muc, COUNT(*) FROM san_pham s JOIN danh_muc d ON s.ma_danh_muc = d.ma_danh_muc GROUP BY d.ma_danh_muc",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -466,8 +466,8 @@
    "translation_method": "template",
    "pred_sql": "SELECT COUNT(*), ten_danh_muc FROM danh_muc JOIN san_pham ON danh_muc.ma_danh_muc = san_pham.ma_danh_muc GROUP BY ten_danh_muc",
    "gold_sql": "SELECT d.ten_danh_muc, COUNT(*) FROM san_pham s JOIN danh_muc d ON s.ma_danh_muc = d.ma_danh_muc GROUP BY d.ma_danh_muc",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -587,8 +587,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT ngay_dang_ky, ho_ten FROM khach_hang ORDER BY ngay_dang_ky LIMIT 1",
    "gold_sql": "SELECT ho_ten, ngay_dang_ky FROM khach_hang ORDER BY ngay_dang_ky ASC LIMIT 1",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -1203,8 +1203,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), LOAI FROM mon_an GROUP BY LOAI",
    "gold_sql": "SELECT loai, COUNT(*) FROM mon_an GROUP BY loai",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -1236,8 +1236,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), t1.ten_chi_nhanh FROM chi_nhanh AS t1 JOIN ban AS t2 ON t1.ma_chi_nhanh = t2.ma_chi_nhanh GROUP BY t1.ten_chi_nhanh",
    "gold_sql": "SELECT c.ten_chi_nhanh, COUNT(*) FROM ban b JOIN chi_nhanh c ON b.ma_chi_nhanh = c.ma_chi_nhanh GROUP BY c.ma_chi_nhanh",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -1247,8 +1247,8 @@
    "translation_method": "template",
    "pred_sql": "SELECT COUNT(*), t1.ten_chi_nhanh FROM chi_nhanh AS t1 JOIN ban AS t2 ON t1.ma_chi_nhanh = t2.ma_chi_nhanh GROUP BY t1.ma_chi_nhanh",
    "gold_sql": "SELECT c.ten_chi_nhanh, COUNT(*) FROM ban b JOIN chi_nhanh c ON b.ma_chi_nhanh = c.ma_chi_nhanh GROUP BY c.ma_chi_nhanh",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2006,8 +2006,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT MIN(luong), MAX(luong) FROM nhan_vien",
    "gold_sql": "SELECT MAX(luong), MIN(luong) FROM nhan_vien",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2413,8 +2413,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT T3.ten_chuc_vu, T2.ho_ten FROM phong_ban AS T1 JOIN nhan_vien AS T2 ON T1.ma_phong_ban = T2.ma_phong_ban JOIN chuc_vu AS T3 ON T2.ma_chuc_vu = T3.ma_chuc_vu WHERE T1.thanh_pho = 'Đà Nẵng'",
    "gold_sql": "SELECT n.ho_ten, c.ten_chuc_vu FROM nhan_vien n JOIN chuc_vu c ON n.ma_chuc_vu = c.ma_chuc_vu JOIN phong_ban p ON n.ma_phong_ban = p.ma_phong_ban WHERE p.thanh_pho = 'Đà Nẵng'",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2435,8 +2435,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT t3.ten_chuc_vu, t2.ho_ten FROM phong_ban AS t1 JOIN nhan_vien AS t2 ON t1.ma_phong_ban = t2.ma_phong_ban JOIN chuc_vu AS t3 ON t2.ma_chuc_vu = t3.ma_chuc_vu WHERE t1.thanh_pho = 'Hồ Chí Minh'",
    "gold_sql": "SELECT n.ho_ten, c.ten_chuc_vu FROM nhan_vien n JOIN chuc_vu c ON n.ma_chuc_vu = c.ma_chuc_vu JOIN phong_ban p ON n.ma_phong_ban = p.ma_phong_ban WHERE p.thanh_pho = 'Hồ Chí Minh'",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2886,8 +2886,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), hoc_vi FROM giang_vien GROUP BY hoc_vi",
    "gold_sql": "SELECT hoc_vi, COUNT(*) FROM giang_vien GROUP BY hoc_vi",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2897,8 +2897,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), hoc_vi FROM giang_vien GROUP BY hoc_vi",
    "gold_sql": "SELECT hoc_vi, COUNT(*) FROM giang_vien GROUP BY hoc_vi",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2908,8 +2908,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), hoc_ky FROM lop_hoc_phan GROUP BY hoc_ky",
    "gold_sql": "SELECT hoc_ky, COUNT(*) FROM lop_hoc_phan GROUP BY hoc_ky",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -2919,8 +2919,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), hoc_ky FROM lop_hoc_phan GROUP BY hoc_ky",
    "gold_sql": "SELECT hoc_ky, COUNT(*) FROM lop_hoc_phan GROUP BY hoc_ky",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -3018,8 +3018,8 @@
    "translation_method": "template",
    "pred_sql": "SELECT ngay_sinh, ho_ten FROM sinh_vien ORDER BY ngay_sinh LIMIT 3",
    "gold_sql": "SELECT ho_ten, ngay_sinh FROM sinh_vien ORDER BY ngay_sinh ASC LIMIT 3",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4008,8 +4008,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), ten_the_loai FROM the_loai JOIN sach ON sach.ma_the_loai = the_loai.ma_the_loai GROUP BY ten_the_loai",
    "gold_sql": "SELECT t.ten_the_loai, COUNT(*) FROM sach s JOIN the_loai t ON s.ma_the_loai = t.ma_the_loai GROUP BY t.ma_the_loai",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4019,8 +4019,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), ten_the_loai FROM the_loai AS T1 JOIN sach AS T2 ON T1.ma_the_loai = T2.ma_the_loai GROUP BY T1.ma_the_loai",
    "gold_sql": "SELECT t.ten_the_loai, COUNT(*) FROM sach s JOIN the_loai t ON s.ma_the_loai = t.ma_the_loai GROUP BY t.ma_the_loai",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4030,8 +4030,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), loai_the FROM ban_doc GROUP BY loai_the",
    "gold_sql": "SELECT loai_the, COUNT(*) FROM ban_doc GROUP BY loai_the",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {
@@ -4041,8 +4041,8 @@
    "translation_method": "deepseek-v4-pro-rephrase",
    "pred_sql": "SELECT COUNT(*), loai_the FROM ban_doc GROUP BY loai_the",
    "gold_sql": "SELECT loai_the, COUNT(*) FROM ban_doc GROUP BY loai_the",
-   "correct": false,
-   "error_type": "wrong_result",
+   "correct": true,
+   "error_type": null,
    "error_message": null
   },
   {

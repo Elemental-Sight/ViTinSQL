@@ -251,5 +251,25 @@ def eval_cmd(
         typer.echo(f"Report written to {out}")
 
 
+@app.command("regrade")
+def regrade_cmd(
+    report: Annotated[Path, typer.Option(help="Saved report JSON (EvalReport.save_json).")],
+    db_root: Annotated[Path, typer.Option(help="Folder holding <db_id>/<db_id>.sqlite.")],
+    out: Annotated[Path | None, typer.Option(help="Write the new report here.")] = None,
+    timeout: Annotated[float, typer.Option(help="Seconds allowed per SQL statement.")] = 5.0,
+) -> None:
+    """Grade the SQL stored in a report again with the current grader (no model run)."""
+    import json
+
+    from vitinsql.eval import regrade_report
+
+    before = json.loads(report.read_text(encoding="utf-8"))["n_correct"]
+    new = regrade_report(report, db_root, timeout_s=timeout)
+    typer.echo(f"{new.model}: {before} -> {new.n_correct} / {new.n} ({new.ex:.1%})")
+    if out is not None:
+        new.save_json(out)
+        typer.echo(f"Report written to {out}")
+
+
 if __name__ == "__main__":
     app()
