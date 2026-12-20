@@ -230,3 +230,46 @@
     50.0%, base 160/420 = 38.1%. On the 411 unchanged questions both models gave exactly the
     same answers as version 2 (greedy, stable). Local `vitinsql regrade` gives the same 210/160.
     JOIN is still the one class where SFT loses (34.1% vs 51.2%).
+
+## Phase 5: DeepSeek distillation (SFT v2)
+
+- Order changed with the owner (2026-12-20): distillation first (SFT v2, trained from the base
+  model with the same config as v1), then GRPO from the better of v1/v2.
+- `vitinsql data distill` (`src/vitinsql/generate/distill.py`): the teacher gets the student's
+  exact prompt plus `TEACHER_RULES` (SQLite only, only asked columns, DISTINCT, exact values, no
+  guessed ids). Its SQL is graded against the gold result; only a match may replace the gold
+  answer, so the teacher can change the style but not the answer. Train data only (the CLI
+  refuses `dev`/`test_ood` files). Thinking disabled, temperature 0, max 400 tokens.
+- Teacher choice on the same 100 train questions (`--sample 100 --seed 0 --limit 100`):
+  - `uv run vitinsql data distill --model flash --sample 100 --limit 100 --out
+    data/processed/distill_pick_flash.jsonl`: deepseek-flash 78/100 match (wrong_result 21,
+    empty_output 1).
+  - same with `--model pro --out data/processed/distill_pick_pro.jsonl`: deepseek-v4-pro
+    79/100 (wrong_result 20, empty_output 1).
+  - Both match 76, flash only 2, pro only 3, neither 19. Of the matches, 58 (flash) / 59 (pro)
+    are written differently from the gold SQL. Most "neither" items are Spider gold quirks (e.g.
+    gold `SELECT order_id, COUNT(DISTINCT product_id)` for a question about quantities); those
+    keep the gold SQL. `spider-train-04757`: both answered in prose (ambiguous "Clerk").
+  - Pro costs about 4.5x flash per question (public list prices) for +1 match: flash chosen as
+    the teacher, pending the owner's approval of the full run.
+- SFT v2 data and run setup:
+  - `uv run vitinsql data build-distill --distill data/processed/distill_deepseek-flash.jsonl`
+    writes `data/processed/train_distill.jsonl`: the same 5,071 rows and prompts as
+    `train.jsonl`; the answer is the teacher's SQL where it matched, the gold SQL elsewhere;
+    `answer_source` (`teacher:<model>` or `gold`) and `answer_sql` record which. `gold_sql` is
+    unchanged. All 5,071 gold answers in `train.jsonl` are `format_answer(gold_sql)`, so teacher
+    answers use the very same format.
+  - `configs/sft_v2.yaml` = `configs/sft.yaml` except `train_file` and `output_dir` (a test
+    checks this). Notebook 02 takes `CONFIG = "sft_v2.yaml"`; `scripts/pack_kaggle_data.py`
+    adds `train_distill.jsonl` to the Kaggle zip when it exists.
+- Full teacher run (owner approved, 2026-12-20):
+  `uv run vitinsql data distill --model flash --all --out data/processed/distill_deepseek-flash.jsonl`
+  (the 100 trial answers were reused; 5,071 calls in all, all off-peak; about 60 min of calls,
+  plus a ~35 min pause while the laptop slept, resumed by itself).
+  - Match 4,177/5,071 = 82.4%; wrong_result 797, empty_output 89 (prose answers, none hit the
+    400-token limit, median 49 tokens), no_such_column 6, syntax/other 2.
+  - Per class: AGG_ONLY 92.7, SIMPLE 91.7, SELECT_WHERE 88.1, ORDER_LIMIT 87.6, JOIN 81.0,
+    NESTED 78.5, GROUP_HAVING 76.5, GROUP_BY 74.7, SET_OP 73.0, JOIN_ORDER 69.8 (%).
+  - 2,560 of the matches are written differently from the gold SQL.
+  - `uv run vitinsql data build-distill --distill data/processed/distill_deepseek-flash.jsonl`:
+    5,071 rows, teacher 4,177, gold 894.

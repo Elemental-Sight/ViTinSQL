@@ -1,0 +1,48 @@
+# Decisions
+
+Settled choices and why, newest last. Numbers and commands live in `devlog.md`; this file keeps
+the reasons so they survive long sessions. Add a line when the owner settles something.
+
+## Data and evaluation
+
+- **No ViText2SQL.** Train data is ViSpider only (cleaned); derived data is CC BY-SA 4.0 with
+  `translation_method` recorded.
+- **Eval data never trains.** `dev_in_domain` and `test_ood` (5 custom DBs) are never used for
+  SFT, distillation or RL; the distill CLI refuses `dev`/`test_ood` files.
+- **test_ood questions** (2026-12): template questions rewritten by DeepSeek v4-pro, each checked
+  by a round trip (DeepSeek, then GPT independently) and reviewed by the owner. Rewrites that lost
+  meaning went back to the template question (16 in total). Gold SQL is never rewritten.
+- **"Out of stock" / cancelled orders** (owner, 2026-12): "hết hàng" means stock is 0 at that
+  moment; a customer with only cancelled orders has not bought anything.
+- **GPT never writes data** (2026-12-20). OpenAI (gpt-6-luna) only checks eval questions; OpenAI's
+  terms restrict using its output to build competing models. GPT was not used to rewrite the eval
+  set: the current set already passed two independent checks and the owner's review, and keeping
+  it keeps every past number comparable. Option kept for later: a parallel `test_ood_gpt` set
+  (GPT rewrites of the same gold SQL) if v2's gain on test_ood looks suspicious.
+- **Column order does not count** (owner, 2026-12-20), as in Spider's official script; duplicate
+  rows and row order (when gold has ORDER BY) still count. Data checks keep the strict default.
+  All saved reports were regraded with `vitinsql regrade`.
+
+## Training plan
+
+- **Order** (owner, 2026-12-20): baseline -> SFT v1 -> DeepSeek distillation (SFT v2) -> GRPO ->
+  GGUF -> release.
+- **SFT v2 starts from the base model**, with exactly the v1 settings (`configs/sft_v2.yaml`
+  differs only in data and output). Then v1 vs v2 measures the answers alone, and v2 does not
+  inherit v1's habits (extra/reordered columns, missing DISTINCT, guessed ids).
+- **Teacher answers only for the same 5,071 train questions**; no new questions for now. The goal
+  is to fix the answer style, not to add data. A teacher answer is kept only if its result matches
+  the gold result, otherwise the gold SQL stays (`answer_source` records which).
+- **Teacher = deepseek-flash** (owner, 2026-12-20): on the same 100 train questions it matched
+  78 vs 79 for v4-pro at a fraction of the cost.
+- **More data later only if needed**: after measuring v2, if one class stays weak (e.g. JOIN),
+  generate extra questions on train DBs only, with a limit-100 trial first.
+- **GRPO starts from the better of v1 and v2** and reuses the train questions with an execution
+  reward.
+
+## Process
+
+- Paid APIs: limit-100 trial, report the cost, wait for approval before a full run. Budgets live
+  only in the git-ignored `configs/budget.local.yaml`.
+- Executed Kaggle notebooks are not committed (outputs stay on Kaggle); adapters go to private
+  Hugging Face repos.

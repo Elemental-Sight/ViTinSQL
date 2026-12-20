@@ -2,6 +2,7 @@
 
 Contents (small on purpose, the full Spider is 1.8 GB and not needed):
   train.jsonl, dev_in_domain.jsonl      prompts + answers (schema is already inside the prompts)
+  train_distill.jsonl                   SFT v2 answers (`vitinsql data build-distill`), if built
   database/<db_id>/<db_id>.sqlite       only the DBs that dev samples run against (for grading)
 
 Run:  uv run python scripts/pack_kaggle_data.py
@@ -38,6 +39,9 @@ def pack(processed: Path, db_root: Path, out: Path) -> dict[str, int]:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(train, "train.jsonl")
         z.write(dev, "dev_in_domain.jsonl")
+        distilled = processed / "train_distill.jsonl"   # SFT v2, if built
+        if distilled.exists():
+            z.write(distilled, "train_distill.jsonl")
         for d in db_ids:
             z.write(db_root / d / f"{d}.sqlite", f"database/{d}/{d}.sqlite")
     return {"dbs": len(db_ids), "bytes": out.stat().st_size}

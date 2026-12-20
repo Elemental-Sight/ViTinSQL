@@ -175,6 +175,77 @@ def data_ood_roundtrip(
     typer.echo(f"Written to {out}")
 
 
+@data_app.command("distill")
+def data_distill(
+    model: Annotated[str, typer.Option(help="Teacher alias or id (flash, pro).")],
+    limit: Annotated[int | None, typer.Option(help="Ask at most N new questions.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Ask every remaining question.")] = False,
+    sample: Annotated[
+        int | None, typer.Option(help="Only a fixed random subset of N train questions.")
+    ] = None,
+    seed: Annotated[int, typer.Option(help="Seed of --sample.")] = 0,
+    inp: Annotated[Path, typer.Option("--in", help="Train file (never eval data).")] = Path(
+        "data/processed/train.jsonl"
+    ),
+    out: Annotated[Path | None, typer.Option(help="Output JSONL (appended).")] = None,
+    db_root: Annotated[Path, typer.Option(help="Folder holding <db_id>/<db_id>.sqlite.")] = Path(
+        "data/spider/spider_data/database"
+    ),
+    config: Annotated[Path, typer.Option(help="Provider settings.")] = Path(
+        "configs/providers.yaml"
+    ),
+    ledger: Annotated[Path, typer.Option(help="Cost ledger (JSONL).")] = Path(
+        "data/cost_ledger.jsonl"
+    ),
+) -> None:
+    """Teacher SQL for train questions, graded against the gold result (paid, DeepSeek)."""
+    import json
+
+    from vitinsql.generate.distill import distill_file, pick_sample
+    from vitinsql.llm.client import CostLedger, DeepSeekClient, load_provider_config
+
+    if limit is None and not all_:
+        typer.echo("Give --limit N (try 100 first) or --all.", err=True)
+        raise typer.Exit(code=2)
+    if "test_ood" in inp.name or "dev" in inp.name:
+        typer.echo("Distillation reads train data only.", err=True)
+        raise typer.Exit(code=2)
+    cfg = load_provider_config("deepseek", config)
+    client = DeepSeekClient(cfg, model=model, ledger=CostLedger(ledger))
+    only_ids = None
+    if sample is not None:
+        ids = [json.loads(x)["id"] for x in inp.read_text(encoding="utf-8").splitlines() if x]
+        only_ids = pick_sample(ids, sample, seed)
+    out = out or Path(f"data/processed/distill_{client.model}.jsonl")
+    stats = distill_file(inp, out, db_root, client, limit=None if all_ else limit,
+                         only_ids=only_ids)
+    typer.echo(f"processed {stats['processed']}, match {stats['match']}, "
+               f"mismatch {stats['by_error']}, remaining {stats['remaining']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f}")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"Written to {out}")
+
+
+@data_app.command("build-distill")
+def data_build_distill(
+    distill: Annotated[Path, typer.Option(help="Output of `vitinsql data distill`.")],
+    train: Annotated[Path, typer.Option(help="Train file the teacher answered.")] = Path(
+        "data/processed/train.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="SFT v2 train file.")] = Path(
+        "data/processed/train_distill.jsonl"
+    ),
+) -> None:
+    """SFT v2 train file: teacher SQL where it matched the gold result, gold SQL elsewhere."""
+    from vitinsql.generate.distill import build_distilled
+
+    stats = build_distilled(train, distill, out)
+    typer.echo(f"{stats['rows']} rows: teacher {stats['teacher']}, gold {stats['gold']} "
+               f"(not asked {stats['not_asked']})")
+    typer.echo(f"Written to {out}")
+
 
 _CHECKED = Path("data/processed/test_ood_checked.jsonl")
 _OOD_SQL = Path("data/processed/test_ood_sql.jsonl")
