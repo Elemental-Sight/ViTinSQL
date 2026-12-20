@@ -81,5 +81,11 @@
   classes SET_OP 18.3% and JOIN_ORDER 25.8%; 125 of 521 failures are `no_such_column`. Report:
   `docs/results/baseline-qwen3.5-2b.{json,md}`. `FastLanguageModel` loads Qwen3.5-2B (no vision
   fallback needed); Unsloth falls back to float32 on T4, so SFT memory/time is still unmeasured.
-- SFT numbers: pending, will be stored in `docs/results/` (see its README).
+- SFT v1 (Kaggle T4, 2026-12-20, full dev_in_domain, greedy): EX 671/985 = 68.1% (baseline 47.1%,
+  +21.0 points). Biggest gains: ORDER_LIMIT +36.8, SET_OP +33.8, JOIN_ORDER +29.0, GROUP_BY +27.4;
+  weakest now NESTED 50.6%, SET_OP 52.1%. `no_such_table` 19 -> 1. `pets_1` went down (48% -> 38%).
+  Report: `docs/results/sft-v1.{json,md}`. 604 steps, train_runtime 13,962.5 s, mean train_loss 0.110
+  (0.548 at step 10, 0.054 at step 600), peak GPU memory 9.9 GB; whole notebook ran 14,943.5 s. LoRA (r=16) covers q/k/v/o and
+  MLP only; the linear-attention projections (`in_proj_qkv`, `in_proj_z`, `out_proj`) are not adapted
+  (possible v2 experiment). Single run, no repeat with another seed.
 - Status: in progress. API cost: $0.
