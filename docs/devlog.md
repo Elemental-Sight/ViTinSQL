@@ -273,3 +273,6 @@
   - 2,560 of the matches are written differently from the gold SQL.
   - `uv run vitinsql data build-distill --distill data/processed/distill_deepseek-flash.jsonl`:
     5,071 rows, teacher 4,177, gold 894.
+- Notebook 03 takes `CONFIG` too: it finds the adapter by `cfg.output_dir.name`
+  (`vitinsql-2b-sft` or `vitinsql-2b-sft-v2`), names the report after the run, and
+  `RUN_BASE = False` skips the already measured base model.
