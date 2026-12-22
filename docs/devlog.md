@@ -276,3 +276,16 @@
 - Notebook 03 takes `CONFIG` too: it finds the adapter by `cfg.output_dir.name`
   (`vitinsql-2b-sft` or `vitinsql-2b-sft-v2`), names the report after the run, and
   `RUN_BASE = False` skips the already measured base model.
+- SFT v2 trained on Kaggle (`02b-sft-v2-distill-vitinsql`, T4, same docker image as v1): 4,819
+  samples kept (252 too long), 2 epochs, 604 steps, 12,750 s, train_loss 0.107, peak 9.9 GB.
+  Output downloaded with `kaggle kernels output ... --page-size 200 --file-pattern ...` (the
+  default page of 20 files only held the cloned repo).
+  - dev: 704/985 = 71.5% (v1 697 = 70.8%); 95 items only v2, 88 only v1. SET_OP 53.5 -> 38.0,
+    JOIN_ORDER 54.8 -> 38.7, JOIN 59.2 -> 64.8, SIMPLE 73.0 -> 89.2. `docs/results/sft-v2.md`.
+  - Cause of the SET_OP drop: the teacher rewrote 213 of the 333 SET_OP train answers without
+    INTERSECT/UNION/EXCEPT (same result on the train DB, so they passed the filter); v2 learned
+    to avoid set operations.
+  - test_ood (`03b-eval-test-ood-sft-v2-vitinsql`, 553 s, base skipped): 270/420 = 64.3% (v1
+    210 = 50.0%, base 160 = 38.1%); local `vitinsql regrade --db-root data/custom_dbs` gives the
+    same 270. Template questions 55.2% (v1 41.4%), rewrites 65.0% (v1 50.6%). JOIN 34.1 -> 65.9,
+    no_such_column 74 -> 35. `docs/results/test-ood-sft-v2.md`.
