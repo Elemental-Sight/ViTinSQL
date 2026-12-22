@@ -15,6 +15,7 @@ rewards.
 | --- | --- | --- |
 | Qwen3.5-2B, no training | 49.9% | 38.1% |
 | SFT v1 (LoRA) | 70.8% | 50.0% |
+| SFT v2 (LoRA, DeepSeek distillation) | 71.5% | 64.3% |
 
 Details and how to reproduce: [docs/results/](docs/results/). Every number comes from a real
 run, with the command to reproduce it.

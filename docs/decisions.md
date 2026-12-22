@@ -37,6 +37,13 @@ the reasons so they survive long sessions. Add a line when the owner settles som
   78 vs 79 for v4-pro at a fraction of the cost.
 - **More data later only if needed**: after measuring v2, if one class stays weak (e.g. JOIN),
   generate extra questions on train DBs only, with a limit-100 trial first.
+- **SFT v2 runs in its own Kaggle notebook** (`02b-sft-v2-distill-vitinsql`, 2026-12-21), same
+  docker image and T4 as v1, so the v1 notebook's latest output keeps the v1 adapter that
+  notebook 03 reads.
+- **SFT v2 beats v1** (2026-12-22): test_ood 64.3% vs 50.0% (JOIN 34.1 -> 65.9), dev 71.5% vs
+  70.8%. But the teacher rewrote 213 of 333 SET_OP train answers without INTERSECT/UNION/EXCEPT
+  and v2 learned to avoid them (dev SET_OP 53.5 -> 38.0). Owner: make a v2.1 that fixes this,
+  then GRPO from the better of v2/v2.1.
 - **GRPO starts from the better of v1 and v2** and reuses the train questions with an execution
   reward.
 
