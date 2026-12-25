@@ -11,9 +11,12 @@ from typer.testing import CliRunner
 from vitinsql.cli import app
 from vitinsql.generate.distill import (
     TEACHER_RULES,
+    acceptable,
     build_distilled,
     distill_file,
     pick_sample,
+    redo_ids,
+    set_ops,
     teacher_messages,
 )
 from vitinsql.llm.client import CostLedger, DeepSeekClient, DeepSeekConfig
@@ -126,11 +129,45 @@ def test_build_distilled_uses_teacher_only_where_it_matched(tmp_path: Path) -> N
     assert built[1]["gold_sql"] == rows[1]["gold_sql"]  # gold kept for grading
 
 
+def test_a_teacher_answer_must_keep_the_gold_set_operations() -> None:
+    gold = "SELECT a FROM t WHERE x > 1 INTERSECT SELECT a FROM t WHERE x < 5"
+    row = {"gold_sql": gold, "teacher_match": True, "teacher_sql": gold.lower()}
+    assert set_ops(gold) == {"INTERSECT"} and acceptable(row)
+    assert not acceptable({**row, "teacher_sql": "SELECT a FROM t WHERE x > 1 AND x < 5"})
+    assert not acceptable({**row, "teacher_match": False})
+    assert acceptable({"gold_sql": "SELECT 1", "teacher_match": True,
+                       "teacher_sql": "SELECT 1 UNION ALL SELECT 1"})  # adding one is fine
+
+
+def test_redo_and_build_from_several_teachers(tmp_path: Path) -> None:
+    train, _ = _setup(tmp_path)
+    rows = [json.loads(x) for x in train.read_text(encoding="utf-8").splitlines()]
+    first, second, out = (tmp_path / n for n in ("a.jsonl", "b.jsonl", "v21.jsonl"))
+    first.write_text("".join(json.dumps(r) + "\n" for r in [
+        {"id": rows[0]["id"], "gold_sql": rows[0]["gold_sql"], "teacher_model": "flash",
+         "teacher_sql": "SELECT 1", "teacher_match": False},
+        {"id": rows[1]["id"], "gold_sql": rows[1]["gold_sql"], "teacher_model": "flash",
+         "teacher_sql": "SELECT COUNT(ten) FROM k", "teacher_match": True},
+    ]), encoding="utf-8")
+    assert redo_ids(first) == [rows[0]["id"]]
+    second.write_text(json.dumps(
+        {"id": rows[0]["id"], "gold_sql": rows[0]["gold_sql"], "teacher_model": "pro",
+         "teacher_sql": "SELECT ten FROM k WHERE tp = 'Huế'", "teacher_match": True}) + "\n",
+        encoding="utf-8")
+    stats = build_distilled(train, [first, second], out)
+    assert stats == {"rows": 2, "teacher": 2, "gold": 0, "not_asked": 0}
+    built = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
+    assert [r["answer_source"] for r in built] == ["teacher:pro", "teacher:flash"]
+
+
 def test_sft_v2_config_differs_from_v1_only_in_data_and_output() -> None:
     v1 = load_sft_config("configs/sft.yaml").model_dump()
     v2 = load_sft_config("configs/sft_v2.yaml").model_dump()
     assert {k for k in v1 if v1[k] != v2[k]} == {"train_file", "output_dir"}
     assert v2["train_file"].name == "train_distill.jsonl"
+    v21 = load_sft_config("configs/sft_v2_1.yaml").model_dump()
+    assert {k for k in v1 if v1[k] != v21[k]} == {"train_file", "output_dir"}
+    assert all(v21[k] != v2[k] for k in ("train_file", "output_dir"))  # never overwrites v2
 
 
 def test_cli_refuses_eval_files_and_needs_a_limit(tmp_path: Path) -> None:

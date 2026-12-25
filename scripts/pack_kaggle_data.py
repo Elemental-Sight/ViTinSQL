@@ -39,9 +39,8 @@ def pack(processed: Path, db_root: Path, out: Path) -> dict[str, int]:
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(train, "train.jsonl")
         z.write(dev, "dev_in_domain.jsonl")
-        distilled = processed / "train_distill.jsonl"   # SFT v2, if built
-        if distilled.exists():
-            z.write(distilled, "train_distill.jsonl")
+        for distilled in sorted(processed.glob("train_distill*.jsonl")):  # SFT v2, v2.1, if built
+            z.write(distilled, distilled.name)
         for d in db_ids:
             z.write(db_root / d / f"{d}.sqlite", f"database/{d}/{d}.sqlite")
     return {"dbs": len(db_ids), "bytes": out.stat().st_size}

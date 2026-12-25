@@ -184,6 +184,11 @@ def data_distill(
         int | None, typer.Option(help="Only a fixed random subset of N train questions.")
     ] = None,
     seed: Annotated[int, typer.Option(help="Seed of --sample.")] = 0,
+    redo_from: Annotated[
+        Path | None,
+        typer.Option(help="Only the questions whose answer in this distill file is not "
+                          "acceptable (wrong result or a dropped INTERSECT/UNION/EXCEPT)."),
+    ] = None,
     inp: Annotated[Path, typer.Option("--in", help="Train file (never eval data).")] = Path(
         "data/processed/train.jsonl"
     ),
@@ -201,7 +206,7 @@ def data_distill(
     """Teacher SQL for train questions, graded against the gold result (paid, DeepSeek)."""
     import json
 
-    from vitinsql.generate.distill import distill_file, pick_sample
+    from vitinsql.generate.distill import distill_file, pick_sample, redo_ids
     from vitinsql.llm.client import CostLedger, DeepSeekClient, load_provider_config
 
     if limit is None and not all_:
@@ -216,10 +221,15 @@ def data_distill(
     if sample is not None:
         ids = [json.loads(x)["id"] for x in inp.read_text(encoding="utf-8").splitlines() if x]
         only_ids = pick_sample(ids, sample, seed)
+    if redo_from is not None:
+        redo = redo_ids(redo_from)
+        only_ids = redo if only_ids is None else sorted(set(only_ids) & set(redo))
+        typer.echo(f"{len(only_ids)} questions to ask again from {redo_from}")
     out = out or Path(f"data/processed/distill_{client.model}.jsonl")
     stats = distill_file(inp, out, db_root, client, limit=None if all_ else limit,
                          only_ids=only_ids)
     typer.echo(f"processed {stats['processed']}, match {stats['match']}, "
+               f"acceptable {stats['acceptable']}, "
                f"mismatch {stats['by_error']}, remaining {stats['remaining']}")
     typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
                f"total recorded ${stats['total_spent_usd']:.6f}")
@@ -230,7 +240,11 @@ def data_distill(
 
 @data_app.command("build-distill")
 def data_build_distill(
-    distill: Annotated[Path, typer.Option(help="Output of `vitinsql data distill`.")],
+    distill: Annotated[
+        list[Path],
+        typer.Option(help="Output(s) of `vitinsql data distill`; repeat it, the first "
+                          "acceptable answer wins."),
+    ],
     train: Annotated[Path, typer.Option(help="Train file the teacher answered.")] = Path(
         "data/processed/train.jsonl"
     ),
