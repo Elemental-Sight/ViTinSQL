@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from pathlib import Path
 from typing import Any
 
@@ -30,7 +31,31 @@ not add id columns or SELECT * unless asked.
 - Write text values exactly as they appear in the sample rows; never guess an id, join to the \
 table that holds the name instead.
 - Keep the query as simple as the question allows; use short table aliases only when needed.
-- A date written dd/mm/yyyy in the question has the day first."""
+- A date written dd/mm/yyyy in the question has the day first.
+- When the question wants rows meeting both of two conditions, either of them, or one but not \
+the other, combine two SELECTs with INTERSECT, UNION or EXCEPT."""
+
+_SET_OP = re.compile(r"\b(INTERSECT|UNION|EXCEPT)\b", re.IGNORECASE)
+
+
+def set_ops(sql: str | None) -> set[str]:
+    """The set operations a query uses (UNION ALL counts as UNION)."""
+    return {m.upper() for m in _SET_OP.findall(sql or "")}
+
+
+def acceptable(row: dict[str, Any]) -> bool:
+    """A teacher answer may replace the gold one: same result, and it keeps every set operation
+    of the gold query (v2 learned to avoid INTERSECT/UNION/EXCEPT from rewrites that dropped
+    them, which still matched on the train DB but generalised badly)."""
+    return bool(row.get("teacher_match") and row.get("teacher_sql")
+                and set_ops(row["gold_sql"]) <= set_ops(row["teacher_sql"]))
+
+
+def redo_ids(path: str | Path) -> list[str]:
+    """Ids of a distill file whose answer is not acceptable, to ask again (another teacher or
+    new rules)."""
+    rows = [json.loads(x) for x in Path(path).read_text(encoding="utf-8").splitlines() if x]
+    return sorted(r["id"] for r in rows if not acceptable(r))
 
 
 def teacher_messages(sample: dict[str, Any]) -> list[dict[str, str]]:
@@ -72,7 +97,8 @@ def distill_file(
     todo = [it for it in items if it["id"] not in done]
     if limit is not None:
         todo = todo[:limit]
-    stats: dict[str, Any] = {"processed": 0, "match": 0, "by_error": {}, "stopped": None}
+    stats: dict[str, Any] = {"processed": 0, "match": 0, "acceptable": 0, "by_error": {},
+                             "stopped": None}
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with out_path.open("a", encoding="utf-8", newline="\n") as f:
         for item in todo:
@@ -100,6 +126,7 @@ def distill_file(
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
             f.flush()
             stats["processed"] += 1
+            stats["acceptable"] += acceptable(row)
             if error is None:
                 stats["match"] += 1
             else:
@@ -110,14 +137,22 @@ def distill_file(
     return stats
 
 
-def build_distilled(train: str | Path, distill: str | Path, out: str | Path) -> dict[str, int]:
-    """The SFT v2 train file: same rows as `train`, with the teacher's SQL as the answer where it
-    matched the gold result, the gold SQL everywhere else. `answer_source` says which one."""
+def build_distilled(
+    train: str | Path, distill: str | Path | list[str | Path], out: str | Path
+) -> dict[str, int]:
+    """The SFT v2 train file: same rows as `train`, with an acceptable teacher answer (see
+    `acceptable`) where there is one, the gold SQL everywhere else. With several distill files
+    the first acceptable answer in the given order wins. `answer_source` says which one."""
+    files = distill if isinstance(distill, list) else [distill]
     teacher: dict[str, dict[str, Any]] = {}
-    for line in Path(distill).read_text(encoding="utf-8").splitlines():
-        if line:
-            row = json.loads(line)
-            teacher[row["id"]] = row
+    asked: set[str] = set()
+    for path in files:
+        for line in Path(path).read_text(encoding="utf-8").splitlines():
+            if line:
+                row = json.loads(line)
+                asked.add(row["id"])
+                if row["id"] not in teacher and acceptable(row):
+                    teacher[row["id"]] = row
     stats = {"rows": 0, "teacher": 0, "gold": 0, "not_asked": 0}
     out_path = Path(out)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,7 +167,7 @@ def build_distilled(train: str | Path, distill: str | Path, out: str | Path) -> 
             messages = [dict(m) for m in item["messages"]]
             if messages[-1]["role"] != "assistant":
                 raise ValueError(f"{item['id']}: last message is not the answer")
-            if t is not None and t["teacher_match"] and t["teacher_sql"]:
+            if t is not None:
                 messages[-1]["content"] = format_answer(t["teacher_sql"])
                 item["answer_sql"] = t["teacher_sql"]
                 item["answer_source"] = f"teacher:{t['teacher_model']}"
@@ -141,7 +176,7 @@ def build_distilled(train: str | Path, distill: str | Path, out: str | Path) -> 
                 item["answer_sql"] = item["gold_sql"]
                 item["answer_source"] = "gold"
                 stats["gold"] += 1
-                stats["not_asked"] += t is None
+                stats["not_asked"] += item["id"] not in asked
             item["messages"] = messages
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
             stats["rows"] += 1

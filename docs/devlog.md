@@ -289,3 +289,18 @@
     210 = 50.0%, base 160 = 38.1%); local `vitinsql regrade --db-root data/custom_dbs` gives the
     same 270. Template questions 55.2% (v1 41.4%), rewrites 65.0% (v1 50.6%). JOIN 34.1 -> 65.9,
     no_such_column 74 -> 35. `docs/results/test-ood-sft-v2.md`.
+- SFT v2.1 preparation (2026-12-25, branch `feat/distill-v2.1`; not trained yet):
+  - `TEACHER_RULES` gained a set-operation rule; a teacher answer is now `acceptable` only if it
+    matches AND keeps every INTERSECT/UNION/EXCEPT of the gold SQL. `data distill --redo-from`
+    asks the unacceptable ones again; `data build-distill` takes several `--distill` files (first
+    acceptable answer wins). `configs/sft_v2_1.yaml` has its own train file and output.
+  - The v2 train file was built before this filter (commit `521c4a0`): running `build-distill`
+    today on the same distill file gives different rows.
+  - 1,107 of 5,071 flash answers are not acceptable: 804 wrong without a set operation, 90 wrong
+    with one, 213 right but without the gold's set operation (EXCEPT 101, INTERSECT 98, UNION 14).
+  - Trial on 94 of them (`--redo-from data/processed/distill_deepseek-flash.jsonl --sample 460
+    --limit 100`): flash 11 acceptable; v4-pro on the other 83: 11 more. Of the 11 "right but
+    dropped" ones, flash fixed 6 and pro 1.
+  - Finding: many dropped set operations are good SQL (NOT IN for EXCEPT, two joins for
+    INTERSECT). On dev, of the 19 SET_OP items v2 lost against v1, 14 are INTERSECT, 3 EXCEPT,
+    2 UNION; on test_ood SET_OP rose (13 -> 16 of 42). So the filter may be too strict.
