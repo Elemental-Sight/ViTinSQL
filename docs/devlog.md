@@ -371,3 +371,25 @@
     5,071 of v2.1 + 1,627 new (284 not verified and 38 duplicates left out). New rows with JOIN: 641
     (159 with two or more); JOIN_ORDER 126 -> 179. No database shared with dev.
   - `configs/sft_v3.yaml` = v2.1 settings with this train file.
+- More train data, source B: new join questions (`src/vitinsql/generate/synth.py`, trial, 2026-12-26).
+  DeepSeek writes 5 question + SQL pairs per call, for one of six join shapes on one train database;
+  local checks (runs, shape, non-trivial result, values named in the question, not in train), then
+  `data distill` answers from the question alone and must get the same result.
+  - `uv run vitinsql data synth --model <m> --calls 10` then `data distill --model flash`, 50 pairs per
+    model on the same jobs. First prompt: flash 27/50 usable, pro 18/50; many answers had no join, and
+    flash added "sorted by ..., first 5" to nearly every question.
+  - After asking for a needed join, sorting only when the shape needs it, and skipping empty tables:
+    flash 35/50, pro 29/50. Flash is chosen: more usable pairs at a lower price. Its 10 calls start
+    the full run (`data/processed/synth_raw.jsonl`).
+- Source B in full (owner approved, 2026-12-26; not trained yet): `data synth --model flash --calls 430`,
+  then `data distill --model flash --in data/processed/train_synth.jsonl --all --out
+  data/processed/distill_synth_flash.jsonl`.
+  - 2,150 pairs written, 1,713 pass the local checks, 1,418 = 66% get the same result from the
+    question alone. By shape: sort 293/360, having 267/355, top 262/360, group 243/360, 3+ tables
+    241/360, nested 112/355. They cover 136 databases, at most 24 per database.
+  - `data add-extra --base data/processed/train_distill_v3.jsonl --extra data/processed/train_synth.jsonl
+    --distill data/processed/distill_synth_flash.jsonl --out data/processed/train_distill_v3_join.jsonl`:
+    8,116 rows; JOIN_ORDER 179 -> 734. In 141 of the new rows the teacher found an answer without a
+    join and that shorter SQL is the one kept.
+  - Known limit: the wording is uniform (39% start with "Liet ke" or "Cho biet").
+  - `configs/sft_v3.yaml` = source A only (6,698 rows), `configs/sft_v3_1.yaml` = A + B (8,116).

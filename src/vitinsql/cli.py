@@ -305,6 +305,40 @@ def data_build_distill(
     typer.echo(f"Written to {out}")
 
 
+@data_app.command("synth")
+def data_synth(
+    model: Annotated[str, typer.Option(help="DeepSeek alias or id (flash, pro).")],
+    calls: Annotated[int, typer.Option(help="Total calls of the plan (5 questions each).")],
+    train: Annotated[Path, typer.Option(help="Train file: its databases, no repeats.")] = Path(
+        "data/processed/train_distill_v3.jsonl"
+    ),
+    config: Annotated[Path, typer.Option(help="Dataset settings.")] = Path("configs/data.yaml"),
+    raw_out: Annotated[Path, typer.Option(help="Log of every pair (appended).")] = Path(
+        "data/processed/synth_raw.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Kept train rows (rebuilt).")] = Path(
+        "data/processed/train_synth.jsonl"
+    ),
+) -> None:
+    """New join questions with SQL on the train databases (paid, DeepSeek)."""
+    from vitinsql.data import load_data_config
+    from vitinsql.generate.synth import synth_file
+    from vitinsql.llm.client import DeepSeekClient, load_provider_config
+
+    if "test_ood" in train.name or "dev" in train.name:
+        typer.echo("New questions are written on train databases only.", err=True)
+        raise typer.Exit(code=2)
+    client = DeepSeekClient(load_provider_config("deepseek"), model=model)
+    stats = synth_file(train, raw_out, out, load_data_config(config), client, calls)
+    typer.echo(f"calls {stats['calls']}, pairs {stats['pairs']}, kept {stats['kept']}, "
+               f"rejected {stats['rejected']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f}")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"{stats['written']} rows written to {out}")
+
+
 @data_app.command("add-extra")
 def data_add_extra(
     extra: Annotated[Path, typer.Option(help="New train rows (`data translate`).")],
