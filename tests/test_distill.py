@@ -135,8 +135,18 @@ def test_a_teacher_answer_must_keep_the_gold_set_operations() -> None:
     assert set_ops(gold) == {"INTERSECT"} and acceptable(row)
     assert not acceptable({**row, "teacher_sql": "SELECT a FROM t WHERE x > 1 AND x < 5"})
     assert not acceptable({**row, "teacher_match": False})
-    assert acceptable({"gold_sql": "SELECT 1", "teacher_match": True,
-                       "teacher_sql": "SELECT 1 UNION ALL SELECT 1"})  # adding one is fine
+    assert acceptable({"gold_sql": "SELECT a FROM t EXCEPT SELECT a FROM u", "teacher_match": True,
+                       "teacher_sql": "SELECT a FROM t WHERE a NOT IN (SELECT a FROM u)"})
+
+
+def test_dropped_only_skips_wrong_results(tmp_path: Path) -> None:
+    gold = "SELECT a FROM t INTERSECT SELECT a FROM u"
+    path = tmp_path / "d.jsonl"
+    path.write_text("".join(json.dumps(
+        {"id": i, "gold_sql": gold, "teacher_sql": "SELECT a FROM t", "teacher_match": m}) + "\n"
+        for i, m in (("dropped", True), ("wrong", False))), encoding="utf-8")
+    assert redo_ids(path) == ["dropped", "wrong"]
+    assert redo_ids(path, dropped_only=True) == ["dropped"]
 
 
 def test_redo_and_build_from_several_teachers(tmp_path: Path) -> None:

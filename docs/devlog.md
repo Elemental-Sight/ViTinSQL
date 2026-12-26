@@ -304,3 +304,36 @@
   - Finding: many dropped set operations are good SQL (NOT IN for EXCEPT, two joins for
     INTERSECT). On dev, of the 19 SET_OP items v2 lost against v1, 14 are INTERSECT, 3 EXCEPT,
     2 UNION; on test_ood SET_OP rose (13 -> 16 of 42). So the filter may be too strict.
+- SFT v2.1 data (2026-12-25): the filter now requires only INTERSECT to be kept.
+  - `uv run vitinsql data distill --model flash --redo-from
+    data/processed/distill_deepseek-flash.jsonl --dropped-only --limit 100 --out
+    data/processed/distill_v21_intersect_flash.jsonl`: 98 asked, 96 match, 78 keep INTERSECT.
+  - same with `--model pro --redo-from data/processed/distill_v21_intersect_flash.jsonl --out
+    data/processed/distill_v21_intersect_pro.jsonl` (no `--dropped-only`): 20 asked, 2 more.
+  - `uv run vitinsql data build-distill` with the three `--distill` files (first flash run,
+    intersect flash, intersect pro) and `--out data/processed/train_distill_v2_1.jsonl`: teacher
+    4,159, gold 912. Only 98 rows differ from v2 (78 flash, 2 pro, 18 gold); INTERSECT is kept
+    in 133/133 answers (v2: 35/133).
+  - Training started on Kaggle: `02c-sft-v2-1-distill-vitinsql`; then test_ood with
+    `03c-eval-test-ood-sft-v2-1-vitinsql`.
+- Asked the rest of the rejected answers again (owner, 2026-12-26), as separate data (v2.2, not
+  trained): the earlier trial and INTERSECT answers were merged into `distill_redo_flash.jsonl`
+  and `distill_redo_pro.jsonl`, then
+  `uv run vitinsql data distill --model flash --redo-from data/processed/distill_deepseek-flash.jsonl
+  --all --out data/processed/distill_redo_flash.jsonl` (811 new, 67 acceptable) and
+  `--model pro --redo-from data/processed/distill_redo_flash.jsonl --all --out
+  data/processed/distill_redo_pro.jsonl` (744 new, 105 acceptable).
+  - `data build-distill` (first flash run, redo flash, redo pro) to
+    `data/processed/train_distill_v2_2.jsonl`: teacher 4,347 (flash 4,230, pro 117), gold 724.
+    176 rows differ from v2.1, all gold -> teacher; INTERSECT still 133/133.
+  - `remaining` of `data distill` could go negative when the output file held other ids: fixed.
+- SFT v2.1 results (2026-12-26). Trained on Kaggle (`02c-sft-v2-1-distill-vitinsql`, T4, same docker
+  image): 4,819 samples, 604 steps, 11,968 s, train_loss 0.106, peak 14.4 GB (v2: 9.9 GB with the
+  same settings; cause not known).
+  - dev: 718/985 = 72.9% (v2 704, v1 697); against v2, 33 gained and 19 lost (sign test p = 0.07).
+    INTERSECT items: 21/34 right (v2 13, v1 23). SET_OP 38.0 -> 47.9. `docs/results/sft-v2.1.md`.
+  - test_ood (`03c-eval-test-ood-sft-v2-1-vitinsql`, 592 s): 279/420 = 66.4% (v2 270, v1 210);
+    25 gained, 16 lost (p = 0.21). INTERSECT items: 11/20 (v2 2, v1 2). SET_OP 38.1 -> 57.1,
+    GROUP_BY 70.0 -> 53.3 (n = 30). `docs/results/test-ood-sft-v2.1.md`.
+  - Local `vitinsql regrade` gives the same counts for both. Outside the INTERSECT items, both
+    sets together gained 41 and lost 35: no clear change there.

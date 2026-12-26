@@ -44,18 +44,20 @@ def set_ops(sql: str | None) -> set[str]:
 
 
 def acceptable(row: dict[str, Any]) -> bool:
-    """A teacher answer may replace the gold one: same result, and it keeps every set operation
-    of the gold query (v2 learned to avoid INTERSECT/UNION/EXCEPT from rewrites that dropped
-    them, which still matched on the train DB but generalised badly)."""
-    return bool(row.get("teacher_match") and row.get("teacher_sql")
-                and set_ops(row["gold_sql"]) <= set_ops(row["teacher_sql"]))
+    """A teacher answer may replace the gold one: same result, and it keeps the INTERSECT of the
+    gold query. Most dev SET_OP items v2 lost against v1 were INTERSECT ones, after it trained on
+    rewrites without it. EXCEPT and UNION may be rewritten: NOT IN / OR are good SQL too."""
+    if not (row.get("teacher_match") and row.get("teacher_sql")):
+        return False
+    return "INTERSECT" not in set_ops(row["gold_sql"]) - set_ops(row["teacher_sql"])
 
 
-def redo_ids(path: str | Path) -> list[str]:
+def redo_ids(path: str | Path, dropped_only: bool = False) -> list[str]:
     """Ids of a distill file whose answer is not acceptable, to ask again (another teacher or
-    new rules)."""
+    new rules). `dropped_only`: just the ones with the right result but a dropped INTERSECT."""
     rows = [json.loads(x) for x in Path(path).read_text(encoding="utf-8").splitlines() if x]
-    return sorted(r["id"] for r in rows if not acceptable(r))
+    return sorted(r["id"] for r in rows
+                  if not acceptable(r) and (r["teacher_match"] or not dropped_only))
 
 
 def teacher_messages(sample: dict[str, Any]) -> list[dict[str, str]]:
@@ -95,6 +97,7 @@ def distill_file(
             if line:
                 done.add(json.loads(line)["id"])
     todo = [it for it in items if it["id"] not in done]
+    pending = len(todo)
     if limit is not None:
         todo = todo[:limit]
     stats: dict[str, Any] = {"processed": 0, "match": 0, "acceptable": 0, "by_error": {},
@@ -131,7 +134,7 @@ def distill_file(
                 stats["match"] += 1
             else:
                 stats["by_error"][error] = stats["by_error"].get(error, 0) + 1
-    stats["remaining"] = len(items) - len(done) - stats["processed"]
+    stats["remaining"] = pending - stats["processed"]
     stats["run_cost_usd"] = client.run_cost
     stats["total_spent_usd"] = client.ledger.spent(client.cfg.provider)
     return stats

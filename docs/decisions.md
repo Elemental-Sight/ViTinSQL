@@ -44,6 +44,14 @@ the reasons so they survive long sessions. Add a line when the owner settles som
   70.8%. But the teacher rewrote 213 of 333 SET_OP train answers without INTERSECT/UNION/EXCEPT
   and v2 learned to avoid them (dev SET_OP 53.5 -> 38.0). Owner: make a v2.1 that fixes this,
   then GRPO from the better of v2/v2.1.
+- **v2.1 only forces INTERSECT back** (owner, 2026-12-25): 14 of the 19 dev SET_OP items v2 lost
+  against v1 are INTERSECT; EXCEPT -> NOT IN is usually good SQL, so it stays. Only the 98 answers
+  that dropped INTERSECT were asked again (flash, then pro, else gold), not all 1,107 rejected
+  ones: most of those have nothing to do with this problem. If v2.1 is not better, GRPO uses v2.
+- **Proposed, waiting for the owner: GRPO starts from v2.1, no v2.2 training** (2026-12-26). v2.1 is
+  ahead on both sets (dev 72.9% vs 71.5%, test_ood 66.4% vs 64.3%) and fixed what it was made to fix
+  (INTERSECT right on test_ood 2 -> 11 of 20); the rest is within noise. The v2.2 data differs in
+  only 176 of 5,071 rows, spread over all classes, so its effect would be hard to tell from noise.
 - **GRPO starts from the better of v1 and v2** and reuses the train questions with an execution
   reward.
 
