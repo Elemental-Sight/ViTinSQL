@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from vitinsql.train.config import SftConfig, load_sft_config
 from vitinsql.train.data import filter_by_length, read_jsonl
+from vitinsql.train.loader import forget_rope_deltas
 
 REPO = Path(__file__).resolve().parents[1]
 
@@ -45,3 +46,23 @@ def test_read_jsonl_skips_blank_lines(tmp_path: Path) -> None:
     p = tmp_path / "a.jsonl"
     p.write_text(json.dumps({"a": 1}) + "\n\n" + json.dumps({"a": 2}) + "\n", encoding="utf-8")
     assert read_jsonl(p) == [{"a": 1}, {"a": 2}]
+
+
+def test_forget_rope_deltas_clears_only_the_owner() -> None:
+    class Module:
+        def __init__(self, children: tuple = ()) -> None:
+            self.children, self.hooks = children, []
+
+        def modules(self) -> list:
+            return [self, *self.children]
+
+        def register_forward_pre_hook(self, hook) -> None:
+            self.hooks.append(hook)
+
+    inner = Module()
+    inner.rope_deltas = "one offset per prompt of the last generate batch"
+    outer = Module((inner,))
+    assert forget_rope_deltas(outer) == 1
+    assert outer.hooks == []
+    inner.hooks[0](inner, ())
+    assert inner.rope_deltas is None

@@ -37,10 +37,25 @@ def _build_split(
         drop_empty=drop_empty,
         timeout_s=cfg.timeout_s,
     )
+    rows, norm_status = build_rows(kept, cfg, is_train)
+    stats = {
+        **clean.to_dict(),
+        "n_dbs": len({r["db_id"] for r in rows}),
+        "by_translation_method": dict(Counter(r["translation_method"] for r in rows)),
+        "by_sql_class": dict(sorted(Counter(r["sql_class"] for r in rows).items())),
+        "sql_status": dict(norm_status),
+    }
+    return rows, stats
+
+
+def build_rows(
+    samples: Sequence[Sample], cfg: DataConfig, is_train: bool
+) -> tuple[list[dict[str, Any]], Counter[str]]:
+    """Processed rows (prompt messages, restyled SQL) of samples that are already clean."""
     schema_cache: dict[str, str] = {}
     rows: list[dict[str, Any]] = []
     norm_status: Counter[str] = Counter()
-    for s in kept:
+    for s in samples:
         db_path = s.db_path(cfg.db_root)
         sql, status = s.gold_sql, "original"
         if is_train and cfg.normalize_sql:
@@ -64,14 +79,7 @@ def _build_split(
                 ),
             }
         )
-    stats = {
-        **clean.to_dict(),
-        "n_dbs": len({r["db_id"] for r in rows}),
-        "by_translation_method": dict(Counter(r["translation_method"] for r in rows)),
-        "by_sql_class": dict(sorted(Counter(r["sql_class"] for r in rows).items())),
-        "sql_status": dict(norm_status),
-    }
-    return rows, stats
+    return rows, norm_status
 
 
 def build_dataset(cfg: DataConfig, limit: int | None = None) -> dict[str, Any]:

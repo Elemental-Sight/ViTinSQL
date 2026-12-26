@@ -98,3 +98,20 @@ def to_training(model: Any, kind: str) -> None:
         from unsloth import FastVisionModel
 
         FastVisionModel.for_training(model)
+
+
+def forget_rope_deltas(model: Any) -> int:
+    """Clear Qwen3.5's cached `rope_deltas` before every forward pass; returns the hooks added.
+
+    `generate` stores one position offset per prompt of its batch. GRPO then trains on smaller
+    batches, and transformers 5.2.0 tries to reuse the offsets and fails on the size. With text
+    only they are all zero, and `generate` passes its own positions, so clearing them is safe.
+    """
+
+    def clear(module: Any, _args: Any) -> None:
+        module.rope_deltas = None
+
+    owners = [m for m in model.modules() if hasattr(m, "rope_deltas")]
+    for module in owners:
+        module.register_forward_pre_hook(clear)
+    return len(owners)

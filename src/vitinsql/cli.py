@@ -175,6 +175,47 @@ def data_ood_roundtrip(
     typer.echo(f"Written to {out}")
 
 
+@data_app.command("translate")
+def data_translate(
+    model: Annotated[str, typer.Option(help="DeepSeek alias or id (flash, pro).")] = "flash",
+    limit: Annotated[int | None, typer.Option(help="Translate at most N new questions.")] = None,
+    all_: Annotated[bool, typer.Option("--all", help="Translate every remaining one.")] = False,
+    sample: Annotated[
+        int | None, typer.Option(help="Only a fixed random subset of N questions.")
+    ] = None,
+    config: Annotated[Path, typer.Option(help="Dataset settings.")] = Path("configs/data.yaml"),
+    raw_out: Annotated[Path, typer.Option(help="Log of every reply (appended).")] = Path(
+        "data/processed/translate_raw.jsonl"
+    ),
+    out: Annotated[Path, typer.Option(help="Accepted train rows (rebuilt).")] = Path(
+        "data/processed/train_extra.jsonl"
+    ),
+) -> None:
+    """Vietnamese for the Spider train questions ViSpider had from GPT (paid, DeepSeek)."""
+    from vitinsql.data import load_data_config
+    from vitinsql.generate.distill import pick_sample
+    from vitinsql.generate.translate import load_english, translate_file
+    from vitinsql.llm.client import DeepSeekClient, load_provider_config
+
+    if limit is None and not all_:
+        typer.echo("Give --limit N (try 100 first) or --all.", err=True)
+        raise typer.Exit(code=2)
+    cfg = load_data_config(config)
+    samples = load_english(cfg.vispider_dir / "vispider_train.json")
+    only = pick_sample([s.id for s in samples], sample) if sample is not None else None
+    client = DeepSeekClient(load_provider_config("deepseek"), model=model)
+    stats = translate_file(samples, raw_out, out, cfg, client, limit=None if all_ else limit,
+                           only_ids=only)
+    typer.echo(f"usable {stats['usable']} (dropped {stats['dropped']}); processed "
+               f"{stats['processed']}, rejected {stats['rejected']}, "
+               f"remaining {stats['remaining']}")
+    typer.echo(f"cost this run ${stats['run_cost_usd']:.6f}; "
+               f"total recorded ${stats['total_spent_usd']:.6f}")
+    if stats["stopped"]:
+        typer.echo(f"stopped: {stats['stopped']}", err=True)
+    typer.echo(f"{stats['written']} rows written to {out}")
+
+
 @data_app.command("distill")
 def data_distill(
     model: Annotated[str, typer.Option(help="Teacher alias or id (flash, pro).")],
@@ -261,6 +302,43 @@ def data_build_distill(
     stats = build_distilled(train, distill, out)
     typer.echo(f"{stats['rows']} rows: teacher {stats['teacher']}, gold {stats['gold']} "
                f"(not asked {stats['not_asked']})")
+    typer.echo(f"Written to {out}")
+
+
+@data_app.command("add-extra")
+def data_add_extra(
+    extra: Annotated[Path, typer.Option(help="New train rows (`data translate`).")],
+    distill: Annotated[Path, typer.Option(help="`data distill` output for those rows.")],
+    out: Annotated[Path, typer.Option(help="Larger SFT train file.")],
+    base: Annotated[Path, typer.Option(help="SFT train file to extend.")] = Path(
+        "data/processed/train_distill_v2_1.jsonl"
+    ),
+) -> None:
+    """Extend an SFT train file with new questions the teacher answered right."""
+    from vitinsql.generate.distill import add_verified
+
+    stats = add_verified(base, extra, distill, out)
+    typer.echo(", ".join(f"{k} {v}" for k, v in stats.items()))
+    typer.echo(f"Written to {out}")
+
+
+@data_app.command("build-rl")
+def data_build_rl(
+    train: Annotated[Path, typer.Option(help="Train file (questions and gold SQL).")] = Path(
+        "data/processed/train.jsonl"
+    ),
+    db_root: Annotated[Path, typer.Option(help="Folder of the Spider databases.")] = Path(
+        "data/spider/spider_data/database"
+    ),
+    out: Annotated[Path, typer.Option(help="GRPO question file.")] = Path(
+        "data/processed/train_rl.jsonl"
+    ),
+) -> None:
+    """GRPO questions: train questions whose gold result is hard to hit by luck."""
+    from vitinsql.data.rl import build_rl
+
+    stats = build_rl(train, db_root, out)
+    typer.echo(", ".join(f"{k} {v}" for k, v in stats.items()))
     typer.echo(f"Written to {out}")
 
 

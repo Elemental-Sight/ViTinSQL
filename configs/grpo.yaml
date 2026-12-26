@@ -1,0 +1,17 @@
+# GRPO with execution rewards, starting from the SFT v2.1 adapter. Read by `load_grpo_config`.
+sft_config: sft_v2_1.yaml        # base model and adapter to start from
+train_file: data/processed/train_rl.jsonl
+output_dir: outputs/vitinsql-2b-grpo
+
+max_prompt_length: 2048          # longer prompts are dropped, never cut
+max_completion_length: 256
+num_generations: 4               # answers sampled per question
+questions_per_step: 4            # 4 x 4 = 16 answers per update
+temperature: 1.0
+
+learning_rate: 0.000005
+max_steps: 300
+warmup_steps: 10
+max_grad_norm: 0.1
+beta: 0.0                        # no KL term, so no reference model in memory
+seed: 3407

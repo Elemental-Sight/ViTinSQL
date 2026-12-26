@@ -12,6 +12,7 @@ from vitinsql.cli import app
 from vitinsql.generate.distill import (
     TEACHER_RULES,
     acceptable,
+    add_verified,
     build_distilled,
     distill_file,
     pick_sample,
@@ -188,3 +189,29 @@ def test_cli_refuses_eval_files_and_needs_a_limit(tmp_path: Path) -> None:
         res = runner.invoke(app, ["data", "distill", "--model", "pro", "--limit", "1",
                                   "--in", str(tmp_path / name)])
         assert res.exit_code == 2
+
+
+def test_add_verified_keeps_only_right_and_new_questions(tmp_path: Path) -> None:
+    def row(i: str, question: str) -> dict:
+        return {"id": i, "db_id": "shop", "question_vi": question, "gold_sql": "SELECT 1",
+                "messages": [{"role": "user", "content": question},
+                             {"role": "assistant", "content": "gold"}]}
+
+    def answer(i: str, match: bool) -> dict:
+        return {"id": i, "gold_sql": "SELECT 1", "teacher_sql": "SELECT 1 AS x",
+                "teacher_match": match, "teacher_model": "m"}
+
+    def write(name: str, rows: list[dict]) -> Path:
+        path = tmp_path / name
+        path.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+        return path
+
+    base = write("base.jsonl", [row("a", "Q1")])
+    extra = write("extra.jsonl", [row("b", "Q2"), row("c", "Q3"), row("d", "q1"), row("e", "Q5")])
+    checked = write("d.jsonl", [answer("b", True), answer("c", False), answer("d", True)])
+    out = tmp_path / "out.jsonl"
+    assert add_verified(base, extra, checked, out) == {
+        "base": 1, "added": 1, "not_verified": 2, "duplicate": 1, "rows": 2}
+    rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
+    assert rows[0] == row("a", "Q1")  # the base rows are untouched
+    assert rows[1]["id"] == "b" and "SELECT 1 AS x" in rows[1]["messages"][-1]["content"]

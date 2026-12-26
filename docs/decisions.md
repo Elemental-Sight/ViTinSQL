@@ -48,12 +48,27 @@ the reasons so they survive long sessions. Add a line when the owner settles som
   against v1 are INTERSECT; EXCEPT -> NOT IN is usually good SQL, so it stays. Only the 98 answers
   that dropped INTERSECT were asked again (flash, then pro, else gold), not all 1,107 rejected
   ones: most of those have nothing to do with this problem. If v2.1 is not better, GRPO uses v2.
-- **Proposed, waiting for the owner: GRPO starts from v2.1, no v2.2 training** (2026-12-26). v2.1 is
+- **GRPO starts from v2.1, no v2.2 training** (owner, 2026-12-26). v2.1 is
   ahead on both sets (dev 72.9% vs 71.5%, test_ood 66.4% vs 64.3%) and fixed what it was made to fix
   (INTERSECT right on test_ood 2 -> 11 of 20); the rest is within noise. The v2.2 data differs in
   only 176 of 5,071 rows, spread over all classes, so its effect would be hard to tell from noise.
-- **GRPO starts from the better of v1 and v2** and reuses the train questions with an execution
-  reward.
+- **More train data before the long GRPO run** (owner, 2026-12-26): published models of this size
+  that do better trained on far more data (SQLinguist-4B: 51k rows), while outcome-reward GRPO on top
+  of SFT gave others little or nothing at 1.5B. The GRPO question filter also depends on the model,
+  so it should wait for the best SFT.
+- **First source: the 2,165 GPT-translated ViSpider questions, translated again by DeepSeek** from
+  Spider's English. The license problem was only the GPT text, which is never read. New questions
+  enter only if the teacher, seeing just the Vietnamese, gets the gold result: a miss may mean a bad
+  translation, so there is no fallback to the gold SQL as in v2.
+- **GPT stays out of train data**, also as a checker (the owner allowed using it, 2026-12-26):
+  DeepSeek is enough here and OpenAI's terms restrict training on its output.
+- **GRPO reuses the train questions with an execution reward**: 1 for the right result, 0.1 for SQL
+  that runs but answers something else, 0 for broken SQL. Rewards are not rescaled per question, so
+  "runs" stays worth much less than "right".
+- **GRPO leaves out questions whose gold result is empty, NULL or 0** (2026-12-26): a wrong query
+  often gives the same thing, so it would be rewarded for a mistake.
+- **Measure v2.1 on the train questions before a long GRPO run**: it was trained on them, and GRPO
+  learns nothing from a question whose sampled answers are all right or all wrong.
 
 ## Process
 

@@ -1,4 +1,4 @@
-"""Typed settings for SFT, loaded from `configs/sft.yaml`."""
+"""Typed settings for SFT (`configs/sft*.yaml`) and GRPO (`configs/grpo.yaml`)."""
 
 from __future__ import annotations
 
@@ -39,6 +39,34 @@ class SftConfig(BaseModel):
     weight_decay: float = 0.01
     seed: int = 3407
     max_steps: int = -1  # >0 overrides epochs, for smoke runs
+
+
+class GrpoConfig(BaseModel):
+    """Not named after TRL's `GRPOConfig` field for field; notebook 04 does the mapping."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    sft_config: str = "sft_v2_1.yaml"
+    train_file: Path = Path("data/processed/train_rl.jsonl")
+    output_dir: Path = Path("outputs/vitinsql-2b-grpo")
+
+    max_prompt_length: int = Field(2048, gt=0)
+    max_completion_length: int = Field(256, gt=0)
+    num_generations: int = Field(4, ge=2)  # GRPO compares answers, so it needs at least two
+    questions_per_step: int = Field(4, gt=0)
+    temperature: float = Field(1.0, gt=0)
+
+    learning_rate: float = 5e-6
+    max_steps: int = Field(300, gt=0)
+    warmup_steps: int = 10
+    max_grad_norm: float = 0.1
+    beta: float = 0.0
+    seed: int = 3407
+
+
+def load_grpo_config(path: str | Path) -> GrpoConfig:
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    return GrpoConfig(**raw)
 
 
 def load_sft_config(path: str | Path) -> SftConfig:
