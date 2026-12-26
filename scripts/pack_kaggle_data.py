@@ -6,6 +6,10 @@ Contents (small on purpose, the full Spider is 1.8 GB and not needed):
   database/<db_id>/<db_id>.sqlite       only the DBs that dev samples run against (for grading)
 
 Run:  uv run python scripts/pack_kaggle_data.py
+      uv run python scripts/pack_kaggle_data.py --rl --out dist/vitinsql-rl.zip
+
+`--rl` packs the GRPO set instead: train_rl.jsonl (`vitinsql data build-rl`), dev_in_domain.jsonl
+and the databases of both, because the reward runs SQL on the train databases.
 """
 
 from __future__ import annotations
@@ -16,30 +20,34 @@ import zipfile
 from pathlib import Path
 
 
-def dev_db_ids(dev_file: Path) -> list[str]:
+def db_ids_of(samples: Path) -> list[str]:
     ids: set[str] = set()
-    with dev_file.open(encoding="utf-8") as f:
+    with samples.open(encoding="utf-8") as f:
         for line in f:
             if line.strip():
                 ids.add(json.loads(line)["db_id"])
     return sorted(ids)
 
 
-def pack(processed: Path, db_root: Path, out: Path) -> dict[str, int]:
-    train, dev = processed / "train.jsonl", processed / "dev_in_domain.jsonl"
+def pack(processed: Path, db_root: Path, out: Path, rl: bool = False) -> dict[str, int]:
+    train = processed / ("train_rl.jsonl" if rl else "train.jsonl")
+    dev = processed / "dev_in_domain.jsonl"
     for p in (train, dev):
         if not p.exists():
-            raise SystemExit(f"Missing {p}. Run `vitinsql data build` first.")
-    db_ids = dev_db_ids(dev)
+            raise SystemExit(f"Missing {p}. Run `vitinsql data build` (and `build-rl`) first.")
+    db_ids = db_ids_of(dev)
+    if rl:
+        db_ids = sorted({*db_ids, *db_ids_of(train)})
     missing = [d for d in db_ids if not (db_root / d / f"{d}.sqlite").exists()]
     if missing:
         raise SystemExit(f"Missing SQLite files for: {missing}")
 
     out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        z.write(train, "train.jsonl")
+        z.write(train, train.name)
         z.write(dev, "dev_in_domain.jsonl")
-        for distilled in sorted(processed.glob("train_distill*.jsonl")):  # SFT v2, v2.1, if built
+        # SFT v2, v2.1 answers, if built
+        for distilled in [] if rl else sorted(processed.glob("train_distill*.jsonl")):
             z.write(distilled, distilled.name)
         for d in db_ids:
             z.write(db_root / d / f"{d}.sqlite", f"database/{d}/{d}.sqlite")
@@ -51,8 +59,9 @@ def main() -> None:
     ap.add_argument("--processed", type=Path, default=Path("data/processed"))
     ap.add_argument("--db-root", type=Path, default=Path("data/spider/spider_data/database"))
     ap.add_argument("--out", type=Path, default=Path("dist/vitinsql-data.zip"))
+    ap.add_argument("--rl", action="store_true", help="pack the GRPO set")
     args = ap.parse_args()
-    info = pack(args.processed, args.db_root, args.out)
+    info = pack(args.processed, args.db_root, args.out, rl=args.rl)
     print(f"Wrote {args.out}: {info['dbs']} databases, {info['bytes'] / 1e6:.1f} MB")
 
 

@@ -159,7 +159,8 @@ def _openai_transport(cfg: DeepSeekConfig) -> Transport:
     key = os.environ.get(cfg.api_key_env)
     if not key:
         raise RuntimeError(f"{cfg.api_key_env} is not set (put it in .env, never in code)")
-    client = OpenAI(base_url=cfg.base_url, api_key=key)
+    # Long runs meet the odd 5xx or timeout; the SDK waits longer before each retry.
+    client = OpenAI(base_url=cfg.base_url, api_key=key, max_retries=6, timeout=60)
 
     def send(model: str, messages: list[dict[str, str]], max_tokens: int,
              temperature: float) -> tuple[str, dict[str, int]]:

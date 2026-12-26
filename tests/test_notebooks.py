@@ -32,7 +32,9 @@ def _plain_python(cell: str) -> str:
 
 
 def test_notebooks_exist() -> None:
-    assert [p.name for p in NOTEBOOKS] == ["01_baseline.ipynb", "02_sft.ipynb", "03_eval_ood.ipynb"]
+    assert [p.name for p in NOTEBOOKS] == [
+        "01_baseline.ipynb", "02_sft.ipynb", "03_eval_ood.ipynb", "04_grpo.ipynb"
+    ]
 
 
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.name)

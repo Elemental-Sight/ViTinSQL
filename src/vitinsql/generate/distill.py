@@ -184,3 +184,50 @@ def build_distilled(
             f.write(json.dumps(item, ensure_ascii=False) + "\n")
             stats["rows"] += 1
     return stats
+
+
+def add_verified(
+    base: str | Path, extra: str | Path, distill: str | Path, out: str | Path
+) -> dict[str, int]:
+    """Append to `base` (an SFT train file) the rows of `extra` that the teacher answered right.
+
+    `extra` holds newly translated or generated questions. For those a wrong teacher answer may
+    mean that the question itself is off, so, unlike in `build_distilled`, they are left out
+    instead of falling back to the gold SQL.
+    """
+    rows = [json.loads(x) for x in Path(base).read_text(encoding="utf-8").splitlines() if x]
+    n_base = len(rows)
+    ids = {r["id"] for r in rows}
+    asked = {(r["db_id"], r["question_vi"].casefold()) for r in rows}
+    checked = {}
+    for line in Path(distill).read_text(encoding="utf-8").splitlines():
+        if line:
+            t = json.loads(line)
+            checked[t["id"]] = t
+    stats = {"base": n_base, "added": 0, "not_verified": 0, "duplicate": 0}
+    for line in Path(extra).read_text(encoding="utf-8").splitlines():
+        if not line:
+            continue
+        item = json.loads(line)
+        if item["id"] in ids:
+            raise ValueError(f"{item['id']} is already in {base}")
+        t = checked.get(item["id"])
+        if t is None or not acceptable(t):
+            stats["not_verified"] += 1
+            continue
+        if t["gold_sql"] != item["gold_sql"]:
+            raise ValueError(f"{item['id']}: distill file was made from another train file")
+        key = (item["db_id"], item["question_vi"].casefold())
+        if key in asked:
+            stats["duplicate"] += 1
+            continue
+        asked.add(key)
+        messages = [dict(m) for m in item["messages"]]
+        messages[-1]["content"] = format_answer(t["teacher_sql"])
+        rows.append({**item, "messages": messages, "answer_sql": t["teacher_sql"],
+                     "answer_source": f"teacher:{t['teacher_model']}"})
+        stats["added"] += 1
+    stats["rows"] = len(rows)
+    Path(out).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows),
+                         encoding="utf-8", newline="\n")
+    return stats

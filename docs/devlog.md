@@ -337,3 +337,37 @@
     GROUP_BY 70.0 -> 53.3 (n = 30). `docs/results/test-ood-sft-v2.1.md`.
   - Local `vitinsql regrade` gives the same counts for both. Outside the INTERSECT items, both
     sets together gained 41 and lost 35: no clear change there.
+- More train data for SFT v3, source A (2026-12-26): ViSpider has 2,165 train samples translated by
+  GPT, which we do not use. Their English questions and SQL are Spider's own, so DeepSeek translates
+  them again (`data translate`; the GPT text is never read). 1,969 have a gold result, 829 use JOIN;
+  none needs a new database.
+  - Trial: `uv run vitinsql data translate --model flash --sample 105 --limit 100 --out
+    data/processed/train_extra_trial.jsonl`: 97 translated, 1 rejected (lost a value).
+    Then `uv run vitinsql data distill --model flash --in data/processed/train_extra_trial.jsonl
+    --limit 100 --out data/processed/distill_extra_flash.jsonl`: the teacher, seeing only the
+    Vietnamese question, matches gold on 81 of 96 = 84.4% (82.4% on the current train set).
+  - Read all 15 misses: about 3 come from an ambiguous translation ("so can ho", "khac nhau",
+    "ten"); the rest are Spider quirks or questions with several fair answers. The translation
+    prompt now names these three cases.
+- GRPO trial on Kaggle (`04-grpo-smoke-vitinsql`, T4, `notebooks/04_grpo.ipynb` with `SMOKE = True`,
+  2026-12-26), from the SFT v2.1 adapter:
+  - `uv run vitinsql data build-rl`: 4,676 of 5,071 train questions kept (335 with an empty/NULL/0
+    gold result, 46 duplicates, 14 on a 317 MB database). 3,957 fit in 2,048 prompt tokens.
+  - First run (prompts up to 1,536 tokens) stopped at step 1: transformers 5.2.0 reuses Qwen3.5's
+    `rope_deltas` of the last `generate` batch. Fixed by `forget_rope_deltas`.
+  - Probe of that run, 120 questions x 4 sampled answers: 413/480 right; 85 questions all right, 28
+    mixed, 7 none right. Only mixed ones give GRPO a clear signal.
+  - Second run (prompts up to 2,048 tokens): probe of 48 questions 137/192 right, 17 mixed; then 10
+    steps of 16 answers in 411 s, peak 11.2 GB, adapter weights changed, no answer cut off. This
+    only shows that it runs: 10 steps and 20 dev questions say nothing about quality.
+- SFT v3 data, source A in full (owner approved, 2026-12-26; not trained yet):
+  - `uv run vitinsql data translate --model flash --all`: 1,969 translated in all, 20 rejected (19 lost
+    a value, 1 used a column name). The first try died on a DeepSeek 504 before any answer; the client
+    now retries 6 times.
+  - `uv run vitinsql data distill --model flash --in data/processed/train_extra.jsonl --all --out
+    data/processed/distill_extra_flash.jsonl`: 1,676 of 1,949 match = 86.0%, 1,665 acceptable.
+  - `uv run vitinsql data add-extra --extra data/processed/train_extra.jsonl --distill
+    data/processed/distill_extra_flash.jsonl --out data/processed/train_distill_v3.jsonl`: 6,698 rows =
+    5,071 of v2.1 + 1,627 new (284 not verified and 38 duplicates left out). New rows with JOIN: 641
+    (159 with two or more); JOIN_ORDER 126 -> 179. No database shared with dev.
+  - `configs/sft_v3.yaml` = v2.1 settings with this train file.
