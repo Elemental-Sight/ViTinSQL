@@ -187,8 +187,11 @@ def data_distill(
     redo_from: Annotated[
         Path | None,
         typer.Option(help="Only the questions whose answer in this distill file is not "
-                          "acceptable (wrong result or a dropped INTERSECT/UNION/EXCEPT)."),
+                          "acceptable (wrong result or a dropped INTERSECT)."),
     ] = None,
+    dropped_only: Annotated[
+        bool, typer.Option(help="With --redo-from: only right results that dropped INTERSECT.")
+    ] = False,
     inp: Annotated[Path, typer.Option("--in", help="Train file (never eval data).")] = Path(
         "data/processed/train.jsonl"
     ),
@@ -222,7 +225,7 @@ def data_distill(
         ids = [json.loads(x)["id"] for x in inp.read_text(encoding="utf-8").splitlines() if x]
         only_ids = pick_sample(ids, sample, seed)
     if redo_from is not None:
-        redo = redo_ids(redo_from)
+        redo = redo_ids(redo_from, dropped_only)
         only_ids = redo if only_ids is None else sorted(set(only_ids) & set(redo))
         typer.echo(f"{len(only_ids)} questions to ask again from {redo_from}")
     out = out or Path(f"data/processed/distill_{client.model}.jsonl")
