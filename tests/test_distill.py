@@ -215,3 +215,10 @@ def test_add_verified_keeps_only_right_and_new_questions(tmp_path: Path) -> None
     rows = [json.loads(x) for x in out.read_text(encoding="utf-8").splitlines()]
     assert rows[0] == row("a", "Q1")  # the base rows are untouched
     assert rows[1]["id"] == "b" and "SELECT 1 AS x" in rows[1]["messages"][-1]["content"]
+
+
+def test_v3_configs_differ_only_in_data_and_output() -> None:
+    v1 = load_sft_config("configs/sft.yaml").model_dump()
+    for name in ("sft_v3", "sft_v3_1"):
+        cfg = load_sft_config(f"configs/{name}.yaml").model_dump()
+        assert {k for k in cfg if cfg[k] != v1[k]} == {"train_file", "output_dir"}

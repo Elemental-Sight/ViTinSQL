@@ -371,3 +371,44 @@
     5,071 of v2.1 + 1,627 new (284 not verified and 38 duplicates left out). New rows with JOIN: 641
     (159 with two or more); JOIN_ORDER 126 -> 179. No database shared with dev.
   - `configs/sft_v3.yaml` = v2.1 settings with this train file.
+- More train data, source B: new join questions (`src/vitinsql/generate/synth.py`, trial, 2026-12-26).
+  DeepSeek writes 5 question + SQL pairs per call, for one of six join shapes on one train database;
+  local checks (runs, shape, non-trivial result, values named in the question, not in train), then
+  `data distill` answers from the question alone and must get the same result.
+  - `uv run vitinsql data synth --model <m> --calls 10` then `data distill --model flash`, 50 pairs per
+    model on the same jobs. First prompt: flash 27/50 usable, pro 18/50; many answers had no join, and
+    flash added "sorted by ..., first 5" to nearly every question.
+  - After asking for a needed join, sorting only when the shape needs it, and skipping empty tables:
+    flash 35/50, pro 29/50. Flash is chosen: more usable pairs at a lower price. Its 10 calls start
+    the full run (`data/processed/synth_raw.jsonl`).
+- Source B in full (owner approved, 2026-12-26; not trained yet): `data synth --model flash --calls 430`,
+  then `data distill --model flash --in data/processed/train_synth.jsonl --all --out
+  data/processed/distill_synth_flash.jsonl`.
+  - 2,150 pairs written, 1,713 pass the local checks, 1,418 = 66% get the same result from the
+    question alone. By shape: sort 293/360, having 267/355, top 262/360, group 243/360, 3+ tables
+    241/360, nested 112/355. They cover 136 databases, at most 24 per database.
+  - `data add-extra --base data/processed/train_distill_v3.jsonl --extra data/processed/train_synth.jsonl
+    --distill data/processed/distill_synth_flash.jsonl --out data/processed/train_distill_v3_join.jsonl`:
+    8,116 rows; JOIN_ORDER 179 -> 734. In 141 of the new rows the teacher found an answer without a
+    join and that shorter SQL is the one kept.
+  - Known limit: the wording is uniform (39% start with "Liet ke" or "Cho biet").
+  - `configs/sft_v3.yaml` = source A only (6,698 rows), `configs/sft_v3_1.yaml` = A + B (8,116).
+- SFT v3.1 results (2026-12-27). Trained on Kaggle (`02d-sft-v3-1-vitinsql`, T4, same docker image):
+  7,761 samples, 972 steps, 18,577 s, train_loss 0.086, peak 14.5 GB.
+  - dev: 737/985 = 74.8% (v2.1 718); 50 gained, 31 lost (sign test p = 0.045). `docs/results/sft-v3.1.md`.
+  - test_ood (`03d-eval-test-ood-sft-v3-1-vitinsql`): 291/420 = 69.3% (v2.1 279); 42 gained, 30 lost
+    (p = 0.20). Both sets together: 92 and 61 (p = 0.015). `docs/results/test-ood-sft-v3.1.md`.
+  - JOIN_ORDER barely moved (dev 15 -> 15 of 31, test_ood 10 -> 12 of 36) despite 555 new rows of it.
+    INTERSECT on test_ood fell 11 -> 6 of 20: all 6 lost items return the id, alone or with the name.
+  - Local `vitinsql regrade` gives the same counts for both.
+- GRPO real run sent to Kaggle (`04b-grpo-vitinsql`, 2026-12-27) from the v3.1 adapter: probe all
+  4,676 questions for at most 4.5 h, train 300 steps on the mixed ones, then dev. test_ood follows in
+  `03e-eval-test-ood-grpo-vitinsql`.
+- GRPO results (2026-12-27):
+  - Probe: 3,957 questions fit in 2048 tokens, 7,916 s; 2,624 all right, 269 none right, 1,064 mixed.
+    Training: 300 steps on the mixed ones, 8,541 s, peak 11.5 GB; mean reward 0.69 (first 50 steps)
+    -> 0.81 (last 50).
+  - dev: 752/985 = 76.3% (v3.1 737); 23 gained, 8 lost (p = 0.011). `docs/results/grpo.md`.
+  - test_ood: 294/420 = 70.0% (v3.1 291); 6 gained, 3 lost (p = 0.51), so no clear change there. Both
+    sets together: 29 and 11 (p = 0.006). `docs/results/test-ood-grpo.md`.
+  - Local `vitinsql regrade` gives the same counts for both.

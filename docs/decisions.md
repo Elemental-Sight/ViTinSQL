@@ -69,6 +69,12 @@ the reasons so they survive long sessions. Add a line when the owner settles som
   often gives the same thing, so it would be rewarded for a mistake.
 - **Measure v2.1 on the train questions before a long GRPO run**: it was trained on them, and GRPO
   learns nothing from a question whose sampled answers are all right or all wrong.
+- **GRPO starts from v3.1 if v3.1 holds up on test_ood** (owner, 2026-12-27; replaces "starts from
+  v2.1"): v3.1 is ahead on dev (74.8% vs 72.9%). The bar, set before seeing the result, is at least
+  v2.1's 279/420 on test_ood. Below it, nothing starts and the owner decides. Result: 291/420, so
+  the run started.
+- **The GRPO run trains only on questions the model gets right some of the time**: the notebook
+  samples 4 answers per question first and drops those that are all right or all wrong.
 
 ## Process
 

@@ -1,5 +1,5 @@
-# GRPO with execution rewards, starting from the SFT v2.1 adapter. Read by `load_grpo_config`.
-sft_config: sft_v2_1.yaml        # base model and adapter to start from
+# GRPO with execution rewards, starting from the SFT v3.1 adapter. Read by `load_grpo_config`.
+sft_config: sft_v3_1.yaml        # base model and adapter to start from
 train_file: data/processed/train_rl.jsonl
 output_dir: outputs/vitinsql-2b-grpo
 
