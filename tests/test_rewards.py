@@ -90,6 +90,6 @@ def test_build_rl_refuses_eval_files(tmp_path: Path) -> None:
 
 def test_grpo_config() -> None:
     cfg = load_grpo_config(REPO / "configs" / "grpo.yaml")
-    assert load_sft_config(REPO / "configs" / cfg.sft_config).output_dir.name.endswith("sft-v2.1")
+    assert load_sft_config(REPO / "configs" / cfg.sft_config).output_dir.name.endswith("sft-v3.1")
     with pytest.raises(ValidationError):
         GrpoConfig(num_generations=1)

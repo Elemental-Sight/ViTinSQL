@@ -393,3 +393,22 @@
     join and that shorter SQL is the one kept.
   - Known limit: the wording is uniform (39% start with "Liet ke" or "Cho biet").
   - `configs/sft_v3.yaml` = source A only (6,698 rows), `configs/sft_v3_1.yaml` = A + B (8,116).
+- SFT v3.1 results (2026-12-27). Trained on Kaggle (`02d-sft-v3-1-vitinsql`, T4, same docker image):
+  7,761 samples, 972 steps, 18,577 s, train_loss 0.086, peak 14.5 GB.
+  - dev: 737/985 = 74.8% (v2.1 718); 50 gained, 31 lost (sign test p = 0.045). `docs/results/sft-v3.1.md`.
+  - test_ood (`03d-eval-test-ood-sft-v3-1-vitinsql`): 291/420 = 69.3% (v2.1 279); 42 gained, 30 lost
+    (p = 0.20). Both sets together: 92 and 61 (p = 0.015). `docs/results/test-ood-sft-v3.1.md`.
+  - JOIN_ORDER barely moved (dev 15 -> 15 of 31, test_ood 10 -> 12 of 36) despite 555 new rows of it.
+    INTERSECT on test_ood fell 11 -> 6 of 20: all 6 lost items return the id, alone or with the name.
+  - Local `vitinsql regrade` gives the same counts for both.
+- GRPO real run sent to Kaggle (`04b-grpo-vitinsql`, 2026-12-27) from the v3.1 adapter: probe all
+  4,676 questions for at most 4.5 h, train 300 steps on the mixed ones, then dev. test_ood follows in
+  `03e-eval-test-ood-grpo-vitinsql`.
+- GRPO results (2026-12-27):
+  - Probe: 3,957 questions fit in 2048 tokens, 7,916 s; 2,624 all right, 269 none right, 1,064 mixed.
+    Training: 300 steps on the mixed ones, 8,541 s, peak 11.5 GB; mean reward 0.69 (first 50 steps)
+    -> 0.81 (last 50).
+  - dev: 752/985 = 76.3% (v3.1 737); 23 gained, 8 lost (p = 0.011). `docs/results/grpo.md`.
+  - test_ood: 294/420 = 70.0% (v3.1 291); 6 gained, 3 lost (p = 0.51), so no clear change there. Both
+    sets together: 29 and 11 (p = 0.006). `docs/results/test-ood-grpo.md`.
+  - Local `vitinsql regrade` gives the same counts for both.

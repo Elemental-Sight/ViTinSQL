@@ -17,6 +17,8 @@ rewards.
 | SFT v1 (LoRA) | 70.8% | 50.0% |
 | SFT v2 (LoRA, DeepSeek distillation) | 71.5% | 64.3% |
 | SFT v2.1 (v2 data, INTERSECT answers fixed) | 72.9% | 66.4% |
+| SFT v3.1 (v2.1 data + 3,045 new questions) | 74.8% | 69.3% |
+| GRPO from SFT v3.1 (execution reward) | 76.3% | 70.0% |
 
 Details and how to reproduce: [docs/results/](docs/results/). Every number comes from a real
 run, with the command to reproduce it.
