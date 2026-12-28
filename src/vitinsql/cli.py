@@ -474,5 +474,46 @@ def regrade_cmd(
         typer.echo(f"Report written to {out}")
 
 
+@app.command("demo")
+def demo_cmd(
+    llama_server: Annotated[
+        Path,
+        typer.Option(help="llama.cpp's llama-server program.", envvar="VITINSQL_LLAMA_SERVER"),
+    ],
+    gguf: Annotated[Path, typer.Option(help="Model file (.gguf).", envvar="VITINSQL_GGUF")],
+    db_root: Annotated[Path, typer.Option(help="Folder with the .sqlite databases.")] = Path(
+        "data/custom_dbs"
+    ),
+    port: Annotated[int, typer.Option(help="Port of the page on this machine.")] = 7860,
+    gpu_layers: Annotated[int, typer.Option(help="Model layers on the GPU; 0 = CPU only.")] = 99,
+    open_browser: Annotated[bool, typer.Option(help="Open the page in the browser.")] = True,
+) -> None:
+    """Open the offline chat page: ask in Vietnamese, see the SQL and its result."""
+    import webbrowser
+
+    from vitinsql.demo.engine import LlamaServer, find_databases
+    from vitinsql.demo.server import make_server
+
+    for path in (llama_server, gguf):
+        if not path.is_file():
+            raise typer.BadParameter(f"file not found: {path}")
+    if not find_databases(db_root):
+        raise typer.BadParameter(
+            f"no .sqlite file in {db_root}; run `vitinsql data custom-dbs` to build the samples"
+        )
+    model = LlamaServer(llama_server, gguf, gpu_layers)
+    try:
+        server = make_server(model, db_root, port)
+        url = f"http://127.0.0.1:{server.server_port}"
+        typer.echo(f"Demo: {url} (Ctrl+C to stop; model log: {model.log_path})")
+        if open_browser:
+            webbrowser.open(url)
+        server.serve_forever()
+    except KeyboardInterrupt:
+        typer.echo("Stopped.")
+    finally:
+        model.close()
+
+
 if __name__ == "__main__":
     app()

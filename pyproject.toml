@@ -25,7 +25,6 @@ train = [
     "peft",
     "bitsandbytes",
 ]
-demo = ["gradio>=4.0"]
 
 [project.scripts]
 vitinsql = "vitinsql.cli:app"

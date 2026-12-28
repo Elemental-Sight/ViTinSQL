@@ -40,7 +40,7 @@ questions into SQLite SQL, via SFT, then DeepSeek distillation, then GRPO. Runs 
    written by DeepSeek and kept only if its result matches the gold result (else gold SQL).
    Same config as SFT v1, so the comparison shows what the teacher adds.
 6. GRPO with execution rewards, starting from the best SFT model (v1 or v2).
-7. Export GGUF Q4_K_M, speed benchmark, offline Gradio demo.
+7. Export GGUF Q4_K_M, speed benchmark, offline demo (`vitinsql demo`, a local chat page).
 8. Polish and release v1.0.0.
 
 ## Engineering standards
