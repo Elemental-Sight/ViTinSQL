@@ -76,6 +76,20 @@ the reasons so they survive long sessions. Add a line when the owner settles som
 - **The GRPO run trains only on questions the model gets right some of the time**: the notebook
   samples 4 answers per question first and drops those that are all right or all wrong.
 
+## Demo
+
+- **Our own chat page instead of Gradio** (owner, 2026-12-27): the owner wants the look of a modern
+  chatbot, and it will not be hosted on Hugging Face, which was the reason for Gradio. The page is
+  plain HTML/CSS/JS and the server uses only the standard library, so the demo adds no dependency.
+  Restyled 2026-12-28 to look more like current chat apps (owner's request): warm background, serif
+  answers, database picker inside the message box. Our own logo and green are kept.
+- **The model only sees the current question.** It was trained on single questions, so the page says
+  that earlier ones are not remembered. A chatbot that calls `/api/ask` must first rewrite a
+  follow-up as a full question.
+- **Small talk is handled by extra system prompts, not by training** (owner, 2026-12-27). The SQL
+  prompt stays as trained. When unsure, the message counts as a data question: missing a real question
+  is worse than a needless query, and the page has a button to force the lookup.
+
 ## Process
 
 - Paid APIs: limit-100 trial, report the cost, wait for approval before a full run. Budgets live

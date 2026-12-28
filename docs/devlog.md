@@ -412,3 +412,24 @@
   - test_ood: 294/420 = 70.0% (v3.1 291); 6 gained, 3 lost (p = 0.51), so no clear change there. Both
     sets together: 29 and 11 (p = 0.006). `docs/results/test-ood-grpo.md`.
   - Local `vitinsql regrade` gives the same counts for both.
+
+## Phase 7: GGUF and offline demo (in progress)
+- Demo page (`src/vitinsql/demo/`, `uv run vitinsql demo --llama-server ... --gguf ...`): a local web
+  server on 127.0.0.1, a chat page, and `llama-server` running the GGUF file. `POST /api/ask` with
+  `{"db", "question"}` returns the SQL and rows, so another program can use it too.
+- Checked on the laptop (RTX 4050 6 GB, Q8_0, 2026-12-27): the prompts equal the evaluated ones for
+  420/420 `test_ood` questions; the 20 example questions take 0.3 to 0.9 s each.
+- The examples were picked because the model answers them correctly; they are not a measurement. Four
+  first choices were replaced: two on `thu_vien` (a wrong column, a needless join) and two with "sau
+  nam ..." (after a year), where the SQL also counted that year itself.
+- Small talk (`demo/chat.py`): before writing SQL, a second system prompt asks the same model whether
+  the message is about data; it counts as small talk only above 0.65 probability. A third prompt
+  writes the reply. The SQL prompt is unchanged. Prompt and threshold were tuned on 48 messages, then
+  measured on others (Q8_0, ad hoc script, 2026-12-27): `test_ood` 420/420 and 29/30 short data
+  questions taken as data, 26/30 small-talk messages taken as small talk; about 0.06 s per message.
+- On 60 `test_ood` questions the demo gives the same SQL with and without this change. 4 of the 60
+  differ from the saved evaluation answers (42 right against 40), also without the change; the
+  evaluation answered 4 questions at a time, which can change the rounding.
+- Tables view: a side list and a diagram of the tables with their links (foreign keys), row counts and
+  the first 5 rows of the chosen table (`GET /api/tables`). Tables and columns used by the last SQL are
+  highlighted.

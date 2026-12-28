@@ -23,6 +23,12 @@ Apache License 2.0 (see `LICENSE`).
 | ViBIRD (hoadm) | CC BY-SA 4.0 | owner-verified | Same filter and recording as ViSpider. |
 | ViText2SQL (VinAI) | Redistribution prohibited | n/a | **Not used** in training or published data. |
 
+## Fonts
+| Font | License | Notes |
+|---|---|---|
+| Be Vietnam Pro (demo page) | SIL OFL 1.1 | Files from `@fontsource/be-vietnam-pro` 5; license text next to them in `src/vitinsql/demo/static/fonts/OFL.txt`. |
+| Source Serif 4 (demo page) | SIL OFL 1.1 | Files from fontsource (jsDelivr), weight 400; license text in `OFL-source-serif-4.txt` in the same folder. |
+
 ## Model and API terms
 | Provider | Checked on | Finding |
 |---|---|---|
