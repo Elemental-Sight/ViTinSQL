@@ -414,6 +414,9 @@
   - Local `vitinsql regrade` gives the same counts for both.
 
 ## Phase 7: GGUF and offline demo (in progress)
+- GGUF files made and measured on the laptop with `scripts/eval_gguf.py` (2026-12-27): Q8_0 (2.01 GB)
+  dev 751/985 = 76.2%, test_ood 297/420 = 70.7%; Q4_K_M (1.29 GB) dev 720 = 73.1%, test_ood 280 = 66.7%.
+  Q8_0 is the main file. `docs/results/grpo-gguf.md`.
 - Demo page (`src/vitinsql/demo/`, `uv run vitinsql demo --llama-server ... --gguf ...`): a local web
   server on 127.0.0.1, a chat page, and `llama-server` running the GGUF file. `POST /api/ask` with
   `{"db", "question"}` returns the SQL and rows, so another program can use it too.
