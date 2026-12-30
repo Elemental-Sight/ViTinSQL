@@ -90,6 +90,12 @@ the reasons so they survive long sessions. Add a line when the owner settles som
   prompt stays as trained. When unsure, the message counts as a data question: missing a real question
   is worse than a needless query, and the page has a button to force the lookup.
 
+## README
+
+- **Short README in English, with a full Vietnamese copy** (owner, 2026-12-30). It answers what the
+  project is, how good it is and how to run it. The rounds of training, including what did not work,
+  are in `training-story.md`, so the effort is visible without making the front page long.
+
 ## Process
 
 - Paid APIs: limit-100 trial, report the cost, wait for approval before a full run. Budgets live

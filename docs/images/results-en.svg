@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 368" role="img" aria-label="Correct answers on Vietnamese databases never seen in training" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<style>.bg{fill:#fbfaf7}.ink{fill:#23231f}.muted{fill:#69685f}.soft{fill:#a3c9be}.strong{fill:#0d6656}.line{stroke:#e2dfd5}@media (prefers-color-scheme:dark){.bg{fill:#252623}.ink{fill:#eceae3}.muted{fill:#a9a79d}.soft{fill:#41776a}.strong{fill:#5cc4ab}.line{stroke:#41423c}}</style>
+<rect width="860" height="368" rx="12" class="bg"/>
+<text x="28" y="40" font-size="19" font-weight="600" class="ink">Correct answers on Vietnamese databases never seen in training</text>
+<text x="28" y="64" font-size="14" class="muted">420 questions, same grader for every round</text>
+<path d="M296 84V354" class="line"/>
+<text x="282" y="108" font-size="15" text-anchor="end" class="ink">Before training</text>
+<path d="M296 92H520.6q4 0 4 4v14q0 4-4 4H296z" class="soft"/>
+<text x="534.6" y="108" font-size="15" class="ink">38.1%</text>
+<text x="282" y="146" font-size="15" text-anchor="end" class="ink">Round 1: published data</text>
+<path d="M296 130H592.0q4 0 4 4v14q0 4-4 4H296z" class="soft"/>
+<text x="606.0" y="146" font-size="15" class="ink">50.0%</text>
+<text x="282" y="184" font-size="15" text-anchor="end" class="ink">Round 2: distilled answers</text>
+<path d="M296 168H677.8q4 0 4 4v14q0 4-4 4H296z" class="soft"/>
+<text x="691.8" y="184" font-size="15" class="ink">64.3%</text>
+<text x="282" y="222" font-size="15" text-anchor="end" class="ink">Round 3: INTERSECT repaired</text>
+<path d="M296 206H690.4q4 0 4 4v14q0 4-4 4H296z" class="soft"/>
+<text x="704.4" y="222" font-size="15" class="ink">66.4%</text>
+<text x="282" y="260" font-size="15" text-anchor="end" class="ink">Round 4: more join questions</text>
+<path d="M296 244H707.8q4 0 4 4v14q0 4-4 4H296z" class="soft"/>
+<text x="721.8" y="260" font-size="15" class="ink">69.3%</text>
+<text x="282" y="298" font-size="15" text-anchor="end" class="ink">Round 5: reinforcement learning</text>
+<path d="M296 282H712.0q4 0 4 4v14q0 4-4 4H296z" class="soft"/>
+<text x="726.0" y="298" font-size="15" class="ink">70.0%</text>
+<text x="282" y="336" font-size="15" text-anchor="end" class="ink" font-weight="600">Final: 8-bit, on the laptop</text>
+<path d="M296 320H716.2q4 0 4 4v14q0 4-4 4H296z" class="strong"/>
+<text x="730.2" y="336" font-size="15" class="ink" font-weight="600">70.7%</text>
+</svg>
