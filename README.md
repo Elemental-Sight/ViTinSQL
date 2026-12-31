@@ -9,6 +9,8 @@
 A small language model (2B parameters) that turns Vietnamese questions into SQL<br>
 on a laptop with a 6 GB GPU. No internet, no API fees, and your data stays on your machine.
 
+<sub>The name: <b>Vi</b>etnamese + <b>Tin</b>y + <b>SQL</b></sub>
+
 [![CI](https://github.com/Elemental-Sight/ViTinSQL/actions/workflows/ci.yml/badge.svg)](https://github.com/Elemental-Sight/ViTinSQL/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-0d6656)](LICENSE)
 [![Model on Hugging Face](https://img.shields.io/badge/model-Hugging%20Face-f0b429)](https://huggingface.co/Duy007/vitinsql-2b-gguf)
@@ -104,7 +106,8 @@ mattered most:
   some of the time, and added 3 correct answers on unseen databases and 15 on Spider.
 
 **[Read the full training story](docs/training-story.md)**: every round, what did not work, and how the
-model is tested. Training ran on free Kaggle GPUs, and no database is shared between training and testing.
+model is tested. The training set has 8,116 questions on 146 databases. Testing uses
+1,405 questions on 25 other databases. Training ran on free Kaggle GPUs.
 
 ## Limits
 

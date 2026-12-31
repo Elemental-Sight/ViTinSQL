@@ -9,6 +9,8 @@
 Model ngôn ngữ nhỏ (2 tỷ tham số) chuyển câu hỏi tiếng Việt thành SQL,<br>
 chạy ngay trên laptop có GPU 6 GB. Không tốn phí API, dữ liệu không rời khỏi máy.
 
+<sub>Tên ghép từ <b>Vi</b>etnamese (tiếng Việt) + <b>Tin</b>y (nhỏ) + <b>SQL</b></sub>
+
 [![CI](https://github.com/Elemental-Sight/ViTinSQL/actions/workflows/ci.yml/badge.svg)](https://github.com/Elemental-Sight/ViTinSQL/actions/workflows/ci.yml)
 [![Giấy phép: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-0d6656)](LICENSE)
 [![Model trên Hugging Face](https://img.shields.io/badge/model-Hugging%20Face-f0b429)](https://huggingface.co/Duy007/vitinsql-2b-gguf)
@@ -113,7 +115,8 @@ Quá trình này gồm năm vòng đọc câu sai và sửa nguyên nhân. Ba đ
   đúng trên database mới và 15 câu trên Spider.
 
 **[Đọc toàn bộ quá trình train](docs/training-story.vi.md)**: từng vòng, những gì không hiệu quả và cách kiểm
-tra model. Train bằng GPU miễn phí của Kaggle, không database nào vừa dùng để train vừa để kiểm tra.
+tra model. Bộ train có 8.116 câu hỏi trên 146 database. Phần kiểm tra dùng 1.405 câu trên 25
+database khác. Train bằng GPU miễn phí của Kaggle.
 
 ## Hạn chế
 

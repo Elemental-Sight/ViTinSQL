@@ -40,6 +40,20 @@ từ trước, nên bản chính là 8-bit.
 - **Lần đo đầu trên database mới chỉ ra 8,8%.** Model không hỏng: sau khi nạp lại từ file, nó không biết dừng
   ở đâu. Sửa ký hiệu dừng xong mới đo được đúng.
 
+## Dữ liệu
+
+| Bộ | Số câu hỏi | Số database | Dùng để |
+| --- | --- | --- | --- |
+| Câu hỏi tiếng Việt có sẵn cho Spider | 5.071 | | train |
+| Câu hỏi Spider do DeepSeek dịch | 1.627 | | train |
+| Câu nối bảng do DeepSeek viết | 1.418 | | train |
+| **Tổng bộ train** | **8.116** | **146** | vòng 4 |
+| Bộ dev của Spider | 985 | 20 | kiểm tra |
+| Các database tiếng Việt tự tạo | 420 | 5 | kiểm tra |
+
+Trong bộ train, 7.204 đáp án do DeepSeek viết, 912 đáp án giữ SQL gốc. Câu quá dài so với giới hạn đầu vào
+bị bỏ ra, nên vòng 4 train trên 7.761 câu. Vòng 5 lấy câu hỏi từ nhóm 5.071 câu đầu.
+
 ## Kiểm tra bằng gì
 
 Database của Spider đặt tên bảng bằng tiếng Anh, nên chúng tôi tự tạo năm database tiếng Việt (cửa hàng,
