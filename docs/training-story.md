@@ -42,6 +42,21 @@ than the 1 point we had set as the limit, so 8-bit is the main version.
 - **Our first test on new databases said 8.8%.** The model was fine: after reloading, it did not know where
   to stop writing. Fixing the stop token let us measure it properly.
 
+## The data
+
+| Set | Questions | Databases | Used for |
+| --- | --- | --- | --- |
+| Published Vietnamese questions for Spider | 5,071 | | training |
+| Spider questions translated by DeepSeek | 1,627 | | training |
+| Join questions written by DeepSeek | 1,418 | | training |
+| **Training set in total** | **8,116** | **146** | round 4 |
+| Spider development questions | 985 | 20 | testing |
+| Our Vietnamese databases | 420 | 5 | testing |
+
+In the training set, 7,204 answers were written by DeepSeek and 912 are the original SQL. Questions too long
+for the model's input were left out, so round 4 trained on 7,761 of them.
+Round 5 drew its questions from the first 5,071.
+
 ## How it is tested
 
 Spider's databases have English table names, so we built five Vietnamese ones (a shop, a restaurant chain,
