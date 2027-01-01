@@ -76,18 +76,24 @@ published Spider scores. Reports for every question are in [docs/results/](docs/
 
 ## Try it
 
-You need [uv](https://docs.astral.sh/uv/), a recent
-[llama.cpp release](https://github.com/ggml-org/llama.cpp/releases) (tested with b13727), and
-`vitinsql-2b-grpo-Q8_0.gguf` from [Hugging Face](https://huggingface.co/Duy007/vitinsql-2b-gguf).
+You need three things:
+
+- [uv](https://docs.astral.sh/uv/), which installs Python and the libraries
+- [llama.cpp b13727](https://github.com/ggml-org/llama.cpp/releases/tag/b13727), which runs the model.
+  On Windows with an NVIDIA GPU, download `llama-b13727-bin-win-cuda-12.4-x64.zip` and
+  `cudart-llama-bin-win-cuda-12.4-x64.zip`, then unzip both into the same folder. On other machines, pick
+  the file for your system (not tested)
+- `vitinsql-2b-grpo-Q8_0.gguf` (2 GB) from [Hugging Face](https://huggingface.co/Duy007/vitinsql-2b-gguf)
 
 ```bash
-git clone https://github.com/Elemental-Sight/ViTinSQL && cd ViTinSQL
+git clone https://github.com/Elemental-Sight/ViTinSQL
+cd ViTinSQL
 uv sync
 uv run vitinsql data custom-dbs     # builds five sample databases
 uv run vitinsql demo --llama-server path/to/llama-server --gguf path/to/vitinsql-2b-grpo-Q8_0.gguf
 ```
 
-A chat page opens in your browser. Two useful options:
+On Windows the program is `llama-server.exe`. A chat page opens in your browser. Two useful options:
 
 - `--db-root folder/with/sqlite/files` to ask about your own data
 - `--gpu-layers 0` to run without a GPU (slower, not measured)

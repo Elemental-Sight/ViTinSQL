@@ -77,8 +77,10 @@ bố. Báo cáo từng câu nằm trong [docs/results/](docs/results/).
 **1. Tải ba thứ:**
 
 - [uv](https://docs.astral.sh/uv/), công cụ cài Python và thư viện
-- [llama.cpp](https://github.com/ggml-org/llama.cpp/releases), chương trình chạy model (đã thử với bản
-  b13727). Tải bản hợp với máy rồi giải nén, bên trong có file `llama-server`
+- [llama.cpp b13727](https://github.com/ggml-org/llama.cpp/releases/tag/b13727), chương trình chạy model.
+  Với Windows và GPU NVIDIA, tải `llama-b13727-bin-win-cuda-12.4-x64.zip` và
+  `cudart-llama-bin-win-cuda-12.4-x64.zip` rồi giải nén vào cùng một thư mục. Máy khác thì chọn file hợp
+  với hệ điều hành (chưa thử)
 - `vitinsql-2b-grpo-Q8_0.gguf` từ [Hugging Face](https://huggingface.co/Duy007/vitinsql-2b-gguf), nặng
   khoảng 2 GB
 
@@ -91,7 +93,8 @@ uv sync
 uv run vitinsql data custom-dbs
 ```
 
-**3. Mở trang chat** (thay hai đường dẫn bằng nơi bạn lưu file):
+**3. Mở trang chat** (thay hai đường dẫn bằng nơi bạn lưu file, trên Windows là
+`llama-server.exe`):
 
 ```bash
 uv run vitinsql demo --llama-server path/to/llama-server --gguf path/to/vitinsql-2b-grpo-Q8_0.gguf
