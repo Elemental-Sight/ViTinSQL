@@ -436,3 +436,9 @@
 - Tables view: a side list and a diagram of the tables with their links (foreign keys), row counts and
   the first 5 rows of the chosen table (`GET /api/tables`). Tables and columns used by the last SQL are
   highlighted.
+- Install test from a fresh clone on the same Windows laptop (2027-01-01), with an empty package cache
+  (Python 3.14.7): `uv sync`, `data custom-dbs`, tests, and the demo with the model downloaded from Hugging
+  Face without signing in (same SHA-256 as the local file). Four data questions and one greeting got
+  sensible answers; one hid a tie, because "which author has the most books" used `LIMIT 1`.
+  Fixed in the README: `&&` does not work in Windows PowerShell 5.1, and it did not say which
+  llama.cpp files to download. Not tested: another machine, Linux, or running without a GPU.
