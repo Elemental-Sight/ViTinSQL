@@ -413,7 +413,7 @@
     sets together: 29 and 11 (p = 0.006). `docs/results/test-ood-grpo.md`.
   - Local `vitinsql regrade` gives the same counts for both.
 
-## Phase 7: GGUF and offline demo (in progress)
+## Phase 7: GGUF and offline demo
 - GGUF files made and measured on the laptop with `scripts/eval_gguf.py` (2026-12-27): Q8_0 (2.01 GB)
   dev 751/985 = 76.2%, test_ood 297/420 = 70.7%; Q4_K_M (1.29 GB) dev 720 = 73.1%, test_ood 280 = 66.7%.
   Q8_0 is the main file. `docs/results/grpo-gguf.md`.
@@ -442,3 +442,7 @@
   sensible answers; one hid a tie, because "which author has the most books" used `LIMIT 1`.
   Fixed in the README: `&&` does not work in Windows PowerShell 5.1, and it did not say which
   llama.cpp files to download. Not tested: another machine, Linux, or running without a GPU.
+
+## Phase 8: release
+- Version set to 1.0.0 (2027-01-02): `pyproject.toml`, `vitinsql version`, `uv.lock` and `CHANGELOG.md`.
+  ruff and pytest pass; the built wheel contains the demo page files.
