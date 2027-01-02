@@ -1,7 +1,7 @@
 [project]
 name = "vitinsql"
-version = "0.0.1"
-description = "Vietnamese Text-to-SQL (SQLite) with a small language model: SFT, GRPO and distillation."
+version = "1.0.0"
+description = "Ask a SQLite database in Vietnamese: a 2B text-to-SQL model that runs offline on a 6 GB laptop GPU."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "Apache-2.0" }
